@@ -367,3 +367,16 @@ test("sources: no site twice, no site inside another one of the same source, dom
     for (const s of l.sites) assert.equal(core.normalizeDomain(s.domain), l.mode === "exclude" ? s.domain.replace(/^www\./, "") : s.domain, `${l.id}: ${s.domain} is not in normal form`);
   }
 });
+
+test("sharedQuery takes the words from a shared results page or text", () => {
+  assert.equal(core.sharedQuery("https://www.google.com/search?q=galaxy+s25+review&sca_esv=1", "galaxy s25 review - Google 검색", null), "galaxy s25 review");
+  assert.equal(core.sharedQuery("https://m.search.naver.com/search.naver?where=m&query=%EB%A7%A5%EB%B6%81+%ED%94%84%EB%A1%9C", "", null), "맥북 프로");
+  assert.equal(core.sharedQuery("https://m.search.daum.net/search?w=tot&q=%EC%95%84%EC%9D%B4%ED%8F%B0", "", null), "아이폰");
+  assert.equal(core.sharedQuery("", "", "https://www.bing.com/search?q=laptop+site%3Aa.com+OR+site%3Ab.com"), "laptop");
+  assert.equal(core.sharedQuery("look at this https://www.google.com/search?q=rtx+5070", null, null), "rtx 5070");
+  // Not a results page: the words around the link, else the page title.
+  assert.equal(core.sharedQuery("best mechanical keyboard https://example.com/a", null, null), "best mechanical keyboard");
+  assert.equal(core.sharedQuery("https://news.example.com/article/1", "New phone launched", null), "New phone launched");
+  assert.equal(core.sharedQuery("https://www.google.com/maps/place/x", "", null), "");
+  assert.equal(core.sharedQuery("plain words", null, null), "plain words");
+});

@@ -1,19 +1,24 @@
-// Address-bar searches (?q=) and Android share-sheet searches (?text=) go straight to the search
-// engine without drawing the page. Params: l lens ids, s extra/include domains, x exclude domains,
+// Address-bar searches (?q=) go straight to the search engine without drawing the page. Android
+// share-sheet searches (?text=) fill the search box instead. Params: l lens ids, s extra/include domains, x exclude domains,
 // e engine, p period (d w m y), f=1 Google Forums tab. Without l/s/x the saved selection is used.
 (function () {
   "use strict";
   let params = new URLSearchParams(location.search);
+  let core = window.SourceCore;
   let q = params.get("q");
   if (q === null) {
-    let shared = params.get("text") || params.get("title") || "";
-    if (!shared && !params.has("text") && !params.has("title")) return;
-    q = shared.replace(/\s*https?:\/\/\S+\s*/g, " ").trim() || params.get("url") || "";
+    if (!params.has("text") && !params.has("title") && !params.has("url")) return;
+    // A share fills the box and stays on the page, so the person can pick sources for it and come
+    // back with Back to try others. Sending them on to the results right away would leave no page
+    // to come back to: Chromium browsers skip entries that navigated away without a tap.
+    let shared = core.sharedQuery(params.get("text"), params.get("title"), params.get("url"));
+    if (shared) { try { sessionStorage.setItem("sourcepick:q", shared); } catch (e) { /* storage blocked */ } }
+    history.replaceState(null, "", location.pathname);
+    return;
   }
   q = q.trim();
   if (!q) return;
 
-  let core = window.SourceCore;
   let store = window.SourceStore;
   let state = store.readLocal();
   let lenses = store.allLenses(state);

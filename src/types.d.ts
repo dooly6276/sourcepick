@@ -112,6 +112,7 @@ interface SourceCoreApi {
   PERIODS: Period[];
   normalizeDomain(input: unknown): string | null;
   stripFilters(q: string | null | undefined): string;
+  sharedQuery(text: string | null | undefined, title: string | null | undefined, link: string | null | undefined): string;
   parseFilters(q: string | null | undefined): Filters;
   buildQuery(text: string, include: string[], exclude: string[]): string;
   countWords(text: string): number;

@@ -291,11 +291,40 @@
     }
   }
 
+  // Words to search for when text is shared to the web app from another app (Android share sheet).
+  // A shared search results page (Google, Naver, Samsung Internet's own engines...) gives its query,
+  // without our site: filters; otherwise the text without links, then the page title.
+  let SEARCH_PARAMS: [RegExp, string][] = [
+    [/(^|\.)google\.[a-z.]+$/, "q"], [/(^|\.)bing\.com$/, "q"], [/(^|\.)duckduckgo\.com$/, "q"],
+    [/^search\.brave\.com$/, "q"], [/(^|\.)search\.naver\.com$/, "query"], [/(^|\.)search\.daum\.net$/, "q"],
+    [/(^|\.)search\.yahoo\.(com|co\.jp)$/, "p"], [/(^|\.)ecosia\.org$/, "q"], [/(^|\.)startpage\.com$/, "query"],
+    [/(^|\.)yandex\.[a-z.]+$/, "text"], [/(^|\.)baidu\.com$/, "wd"], [/^sourcepick\.toolnjoy\.com$/, "q"]
+  ];
+  function queryFromUrl(u: string): string | null {
+    let url: URL;
+    try { url = new URL(u); } catch (e) { return null; }
+    let host = url.hostname.toLowerCase();
+    for (let i = 0; i < SEARCH_PARAMS.length; i++) {
+      if (!SEARCH_PARAMS[i][0].test(host)) continue;
+      let v = stripFilters(url.searchParams.get(SEARCH_PARAMS[i][1]));
+      return v || null;
+    }
+    return null;
+  }
+  function sharedQuery(text: string | null | undefined, title: string | null | undefined, link: string | null | undefined): string {
+    let all = String(text || "") + " " + String(link || "");
+    let urls = all.match(/https?:\/\/\S+/g) || [];
+    for (let i = 0; i < urls.length; i++) { let q = queryFromUrl(urls[i]); if (q) return q; }
+    let words = String(text || "").replace(/\s*https?:\/\/\S+\s*/g, " ").replace(/\s+/g, " ").trim();
+    return stripFilters(words || String(title || "").trim());
+  }
+
   root.SourceCore = {
     ENGINES: ENGINES,
     PERIODS: PERIODS,
     normalizeDomain: normalizeDomain,
     stripFilters: stripFilters,
+    sharedQuery: sharedQuery,
     parseFilters: parseFilters,
     buildQuery: buildQuery,
     countWords: countWords,
