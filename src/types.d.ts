@@ -194,6 +194,13 @@ type I18nKey =
   "samsungInternet" |
   "samsungStep0" |
   "installApp" |
+  "installHowTitle" |
+  "installedTitle" |
+  "installedStep1" |
+  "installedStep2" |
+  "samsungMenuStep1" |
+  "samsungMenuStep2" |
+  "installMaybeDone" |
   "openSamsung" |
   "samsungStep1" |
   "samsungStep2" |

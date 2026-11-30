@@ -862,19 +862,19 @@
     if (installed) { $("way-phone").hidden = true; return; }
     let offer: InstallPrompt | null = null;
     let button = $("install-app") as HTMLButtonElement;
-    window.addEventListener("beforeinstallprompt", function (e) {
-      offer = e as InstallPrompt;
-      if (isPhone) button.hidden = false;
-    });
-    window.addEventListener("appinstalled", function () { offer = null; button.hidden = true; });
+    // Always there on phones. Without an install offer from the browser (already installed, a private
+    // tab, a browser that never offers) it opens steps that fit this phone instead.
+    button.hidden = !isPhone;
+    window.addEventListener("beforeinstallprompt", function (e) { offer = e as InstallPrompt; });
+    window.addEventListener("appinstalled", function () { offer = null; showInstallHelp(true); });
     button.addEventListener("click", function () {
-      if (!offer) { button.hidden = true; return; }
+      if (!offer) { isInstalled().then(showInstallHelp); return; }
       let shown = offer;
-      offer = null;
-      // A prompt can be shown once; the browser fires the event again if it can offer it again.
-      button.hidden = true;
-      shown.prompt().catch(function () { /* the browser declined to show it */ });
+      offer = null; // a prompt can be shown once; the browser fires the event again when it can
+      $("install-help").hidden = true;
+      shown.prompt().catch(function () { isInstalled().then(showInstallHelp); });
     });
+    $("install-help-close").addEventListener("click", function () { $("install-help").hidden = true; });
     if (!/Android/.test(ua)) return;
     $("samsung-open").hidden = false;
     // No install offer a few seconds after load means a window that cannot install web apps, like
@@ -890,6 +890,25 @@
     };
     if (document.readyState === "complete") waited(); else window.addEventListener("load", waited);
     window.addEventListener("beforeinstallprompt", function () { $("open-samsung-row").hidden = true; });
+  }
+  function isInstalled(): Promise<boolean> {
+    let nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
+    if (!nav.getInstalledRelatedApps) return Promise.resolve(false);
+    return nav.getInstalledRelatedApps().then(function (apps) { return apps.length > 0; }, function () { return false; });
+  }
+  function showInstallHelp(installed: boolean): void {
+    let keys: I18nKey[];
+    let note: I18nKey | "" = "";
+    if (installed) keys = ["installedStep1", "installedStep2"];
+    else if (/iPhone|iPad|Macintosh/.test(ua)) keys = ["safariStep1", "safariStep2"];
+    else if (/SamsungBrowser/.test(ua)) { keys = ["samsungMenuStep1", "samsungMenuStep2", "samsungStep2"]; note = "installMaybeDone"; }
+    else { keys = ["chromeAndroidStep1", "chromeAndroidStep2"]; note = "installMaybeDone"; }
+    $("install-help-title").textContent = t(installed ? "installedTitle" : "installHowTitle");
+    let list = $("install-help-steps");
+    list.textContent = "";
+    keys.forEach(function (k) { list.appendChild(el("li", { text: t(k) })); });
+    $("install-help-note").textContent = note ? t(note) : "";
+    $("install-help").hidden = false;
   }
   function isGalaxy(): Promise<boolean> {
     let data = (navigator as Navigator & { userAgentData?: { getHighEntropyValues(h: string[]): Promise<{ model?: string }> } }).userAgentData;
