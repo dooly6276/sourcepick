@@ -1004,6 +1004,16 @@
       let typingOff = 0;
       $("q").addEventListener("focus", function () { clearTimeout(typingOff); document.body.classList.add("typing"); });
       $("q").addEventListener("blur", function () { typingOff = window.setTimeout(function () { document.body.classList.remove("typing"); }, 200); });
+      // Android's Back key puts the keyboard away but leaves the focus in the box, which would keep
+      // the logo and the links hidden. When the screen gets its height back, the box lets go.
+      let view = window.visualViewport;
+      if (view) {
+        let last = view.height;
+        view.addEventListener("resize", function () {
+          if (view.height > last + 120 && document.activeElement === $("q")) $("q").blur();
+          last = view.height;
+        });
+      }
     }
     $("q").addEventListener("keydown", function (e) {
       // While Korean or Japanese text is being composed, the keys belong to the input method.
