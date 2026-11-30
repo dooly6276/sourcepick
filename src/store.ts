@@ -28,8 +28,6 @@
   };
 
   // No source is chosen at first: a search covers the whole web until the person picks one.
-  // Before 2026-11-30 one source was chosen at first, and the choice stayed between visits.
-  let OLD_ACTIVE: Record<Lang, string> = { ko: "kr-community", ja: "jp-forums", en: "forums" };
 
   // Defaults as they were before sources were added on 2026-11-24. A saved state without `known`
   // is compared with these, so new default sources appear once and removed ones stay removed.
@@ -91,10 +89,6 @@
     return x.filter(function (v, i): v is string { return typeof v === "string" && x.indexOf(v) === i; });
   }
 
-  function pickedBefore(active: string[] | null): boolean {
-    return !!active && active.length > 0 && !(active.length === 1 && active[0] === OLD_ACTIVE[lang()]);
-  }
-
   function sanitize(raw: unknown): State {
     let d = defaults();
     if (!raw || typeof raw !== "object") return d;
@@ -117,9 +111,9 @@
       period: (["", "d", "w", "m", "y"] as unknown[]).indexOf(s.period) >= 0 ? (s.period as Period) : "",
       forums: !!s.forums,
       multi: !!s.multi,
-      // A state saved before `keep` existed: someone who had changed the chosen sources keeps them
-      // between visits as before (address bar searches rely on it); an untouched first choice does not.
-      keep: typeof s.keep === "boolean" ? s.keep : pickedBefore(strs(s.active)),
+      // Off for states saved before it existed too: until 2026-11-30 the last chosen source stayed
+      // chosen, and a new visit now starts with the whole web for everyone.
+      keep: s.keep === true,
       suggest: s.suggest !== false,
       recent: s.recent !== false,
     };

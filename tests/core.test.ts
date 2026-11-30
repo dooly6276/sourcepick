@@ -333,12 +333,9 @@ test("saved state: defaults, junk values and old states", () => {
   assert.equal(bing.period, "y");
   assert.equal(bing.forums, true);
   assert.equal(bing.multi, true);
-  // A state from before `keep`: a changed choice of sources stays between visits, the old first choice does not.
-  assert.equal(store.sanitize({ active: ["forums"] }).keep, false);
-  assert.equal(store.sanitize({ active: [] }).keep, false);
-  assert.equal(store.sanitize({ active: ["blogs"] }).keep, true);
-  assert.equal(store.sanitize({ active: ["forums", "blogs"] }).keep, true);
-  assert.equal(store.sanitize({ active: ["blogs"], keep: false }).keep, false);
+  // A state from before `keep` starts each visit with the whole web, whatever was chosen last.
+  assert.equal(store.sanitize({ active: ["blogs"] }).keep, false);
+  assert.equal(store.sanitize({ active: ["blogs"], keep: 1 }).keep, false);
   assert.equal(store.sanitize({ active: [], keep: true, suggest: false, recent: false }).keep, true);
   assert.equal(store.sanitize({ suggest: false }).suggest, false);
   assert.equal(store.sanitize({ recent: false }).recent, false);
