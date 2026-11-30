@@ -194,6 +194,13 @@ type I18nKey =
   "samsungInternet" |
   "samsungStep0" |
   "installApp" |
+  "setHome" |
+  "homeTitle" |
+  "homeStep1" |
+  "homeStep2" |
+  "homeStep3" |
+  "homeNote" |
+  "samsungInstallDesc" |
   "installHowTitle" |
   "secretTitle" |
   "secretStep1" |

@@ -865,6 +865,13 @@
     // Always there on phones. Without an install offer from the browser (already installed, a private
     // tab, a browser that never offers) it opens steps that fit this phone instead.
     button.hidden = !isPhone;
+    // Samsung Internet lets pages add no search engine, extension or bookmarklet, but its Home button
+    // can open any page. That is the quickest way back to Sourcepick from Google results.
+    if (isPhone && /SamsungBrowser/.test(ua)) {
+      button.hidden = true;
+      $("set-home").hidden = false;
+      $("set-home").addEventListener("click", showHomeHelp);
+    }
     window.addEventListener("beforeinstallprompt", function (e) { offer = e as InstallPrompt; });
     window.addEventListener("appinstalled", function () { offer = null; showInstallHelp("installed"); });
     button.addEventListener("click", function () {
@@ -909,6 +916,9 @@
       return isSecretMode().then(function (secret) { return (secret ? "secret" : "steps") as NoOffer; });
     });
   }
+  function showHomeHelp(): void {
+    showHelp("homeTitle", ["homeStep1", "homeStep2", "homeStep3"], "homeNote");
+  }
   function showInstallHelp(why: NoOffer): void {
     let keys: I18nKey[];
     let note: I18nKey | "" = "";
@@ -918,6 +928,9 @@
     else if (/iPhone|iPad|Macintosh/.test(ua)) keys = ["safariStep1", "safariStep2"];
     else if (/SamsungBrowser/.test(ua)) { keys = ["samsungMenuStep1", "samsungMenuStep2", "samsungStep2"]; note = "installMaybeDone"; }
     else { keys = ["chromeAndroidStep1", "chromeAndroidStep2"]; note = "installMaybeDone"; }
+    showHelp(title, keys, note);
+  }
+  function showHelp(title: I18nKey, keys: I18nKey[], note: I18nKey | ""): void {
     $("install-help-title").textContent = t(title);
     let list = $("install-help-steps");
     list.textContent = "";
