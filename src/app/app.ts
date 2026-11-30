@@ -851,6 +851,51 @@
     else $("way-bar").hidden = true;
   }
   renderExtLinks();
+  if (!isExt) setUpInstall();
+
+  // Phones: an Install app button when the browser offers to install the web app, which is easier to
+  // find than the browser's own icon or menu. When the page was opened from another app (a small
+  // in-app window with no install option), a link that opens it in Samsung Internet.
+  interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
+  function setUpInstall(): void {
+    let installed = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (installed) { $("way-phone").hidden = true; return; }
+    let offer: InstallPrompt | null = null;
+    let button = $("install-app") as HTMLButtonElement;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      offer = e as InstallPrompt;
+      if (isPhone) button.hidden = false;
+    });
+    window.addEventListener("appinstalled", function () { offer = null; button.hidden = true; });
+    button.addEventListener("click", function () {
+      if (!offer) { button.hidden = true; return; }
+      let shown = offer;
+      offer = null;
+      // A prompt can be shown once; the browser fires the event again if it can offer it again.
+      button.hidden = true;
+      shown.prompt().catch(function () { /* the browser declined to show it */ });
+    });
+    if (!/Android/.test(ua)) return;
+    $("samsung-open").hidden = false;
+    // No install offer a few seconds after load means a window that cannot install web apps, like
+    // another app's in-app browser. On a Galaxy phone, offer to open the page in Samsung Internet.
+    // (Samsung Internet's own in-app window cannot hand the page over, so it is left out.)
+    if (/SamsungBrowser/.test(ua)) return;
+    ($("open-samsung") as HTMLAnchorElement).href = "samsunginternet://open?url=" + encodeURIComponent(location.origin + location.pathname);
+    let waited = function () {
+      setTimeout(function () {
+        if (offer) return;
+        isGalaxy().then(function (yes) { if (yes && !offer) $("open-samsung-row").hidden = false; });
+      }, 3000);
+    };
+    if (document.readyState === "complete") waited(); else window.addEventListener("load", waited);
+    window.addEventListener("beforeinstallprompt", function () { $("open-samsung-row").hidden = true; });
+  }
+  function isGalaxy(): Promise<boolean> {
+    let data = (navigator as Navigator & { userAgentData?: { getHighEntropyValues(h: string[]): Promise<{ model?: string }> } }).userAgentData;
+    if (/; SM-/.test(ua) || !data) return Promise.resolve(/; SM-/.test(ua));
+    return data.getHighEntropyValues(["model"]).then(function (v) { return /^SM-/.test(v.model || ""); }, function () { return false; });
+  }
 
   // Store buttons once the extension is published; until then a link to the install guide, or nothing.
   function renderExtLinks() {

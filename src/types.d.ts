@@ -193,6 +193,8 @@ type I18nKey =
   "wayPhoneDesc" |
   "samsungInternet" |
   "samsungStep0" |
+  "installApp" |
+  "openSamsung" |
   "samsungStep1" |
   "samsungStep2" |
   "chromeAndroid" |

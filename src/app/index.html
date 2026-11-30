@@ -22,9 +22,13 @@
       <header class="top">
         <div class="top-row">
           <h1 data-t="appName"></h1>
-          <a href="#manage" id="open-manage" class="btn-text" data-t="manage"></a>
+          <div class="head-actions">
+            <button type="button" id="install-app" class="btn-text" data-t="installApp" hidden></button>
+            <a href="#manage" id="open-manage" class="btn-text" data-t="manage"></a>
+          </div>
         </div>
         <p class="lead" data-t="lead"></p>
+        <p id="open-samsung-row" class="open-row" hidden><a id="open-samsung" class="btn-secondary" data-t="openSamsung"></a></p>
       </header>
 
       <div id="import-card" class="card" hidden>
@@ -112,7 +116,7 @@
             <p class="desc" data-t="wayPhoneDesc"></p>
             <h4 data-t="samsungInternet"></h4>
             <ol>
-              <li data-t="samsungStep0"></li>
+              <li id="samsung-open" data-t="samsungStep0" hidden></li>
               <li data-t="samsungStep1"></li>
               <li data-t="samsungStep2"></li>
             </ol>
