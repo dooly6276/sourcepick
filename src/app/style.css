@@ -95,6 +95,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible, .seg input:focus-v
 .block-head h2 { margin: 0; }
 .head-actions { display: flex; gap: 4px; margin-right: -6px; }
 .desc { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
+p, li { text-wrap: pretty; }
 
 .card {
   margin-top: 16px; padding: 14px 16px;
