@@ -216,6 +216,21 @@ p, li, .manage-sites { text-wrap: pretty; }
 .recent-foot #recent-save { margin-left: -6px; }
 .recent-foot #recent-more { margin: 0 -6px 0 auto; }
 
+.trends { margin-top: 28px; }
+.trends-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.trends-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
+.trends-note { color: var(--muted); font-size: 13px; text-align: right; }
+.trends-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.trends-list li { border-bottom: 1px solid var(--line); }
+.trends-list li:nth-child(n+6) { display: none; }
+.trend-go {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 2px;
+  color: var(--text); background: none; border: 0; text-align: left; font-size: 16px;
+}
+.trend-rank { flex: none; width: 20px; text-align: center; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.trend-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trend-go:hover .trend-text { color: var(--accent); }
+
 .home-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; margin-top: 40px; }
 .home-foot .btn-text { color: var(--muted); font-size: 14px; }
 .home-foot .btn-text:hover { color: var(--accent); }
@@ -368,6 +383,8 @@ label.site-row { cursor: pointer; }
   .search-go { height: 46px; padding: 0 24px; border-radius: 23px; }
   .suggest-row { padding: 0 22px; }
   .suggest::before { margin: 0 22px 4px; }
+  .trends-list { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 5), auto); grid-auto-flow: column; column-gap: 32px; }
+  .trends-list li:nth-child(n+6) { display: block; }
 }
 
 /* Phones, while typing: the box sits at the top so the keyboard does not cover the suggestions. */
@@ -381,7 +398,7 @@ body.popup .home-bar { position: absolute; top: 10px; right: 12px; margin: 0; mi
 body.popup .hero { padding-top: 0; }
 body.popup .logo { justify-content: flex-start; font-size: 20px; min-height: 36px; }
 body.popup .logo img { width: 24px; height: 24px; border-radius: 6px; }
-body.popup .lead, body.popup .home-foot, body.popup .recent, body.popup .guide { display: none !important; }
+body.popup .lead, body.popup .home-foot, body.popup .recent, body.popup .trends, body.popup .guide { display: none !important; }
 body.popup .search { margin: 10px 0 10px; }
 body.popup .search-box { height: 48px; padding-left: 14px; border-radius: 24px; }
 body.popup .search-box input { font-size: 16px; }

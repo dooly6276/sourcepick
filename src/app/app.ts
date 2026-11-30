@@ -23,6 +23,7 @@
     period: HTMLSelectElement;
     "opt-suggest": HTMLInputElement;
     "opt-recent": HTMLInputElement;
+    "opt-trends": HTMLInputElement;
     "opt-keep": HTMLInputElement;
     "new-fold": HTMLDetailsElement;
     "way-home": HTMLDetailsElement;
@@ -422,6 +423,8 @@
     $("multi").checked = state.multi;
     $("opt-suggest").checked = state.suggest;
     $("opt-recent").checked = state.recent;
+    $("opt-trends").checked = state.trends;
+    $("trends-row").hidden = isExt;
     $("opt-keep").checked = state.keep;
     // Suggestions come from Google, so they are offered only while Google is the search engine.
     $("suggest-row").hidden = isExt || state.engine !== "google";
@@ -463,6 +466,7 @@
     renderOptions();
     renderPerSite();
     renderRecent();
+    renderTrends();
   }
 
   // ---------- recent searches ----------
@@ -509,6 +513,71 @@
         } }, [icon("x")]),
       ]));
     });
+  }
+
+  // ---------- trending searches ----------
+  // What people are searching for now, to pick from before typing; web app only. In Korea Google's
+  // search box offers no such list, so the Korean screen reads trends.json, a copy of Google Trends'
+  // feed that the Pages workflow saves every hour (scripts/trends.ts). Elsewhere the list is the one
+  // of Google's own search box, which follows the visitor's country, with the copy as the fallback.
+  // Nothing typed here is sent with either request.
+  let TKEY = "sourcepick:trends";
+  let TRENDS_FRESH = 30 * 60 * 1000, TRENDS_STALE = 12 * 60 * 60 * 1000;
+  // `at` is when the copy was saved (ISO time), or "" for the list of Google's search box.
+  interface Trends { list: string[]; at: string; t: number }
+  let trends: Trends | null = null;
+  let trendsAsked = false;
+
+  function isText(x: unknown): x is string { return typeof x === "string" && !!x; }
+
+  function renderTrends(): void {
+    let now = !isExt && state.trends && trends && trends.list.length ? trends : null;
+    $("trends").hidden = !now;
+    if (!now) return;
+    $("trends-note").textContent = now.at
+      ? t("trendsBy", new Date(now.at).toLocaleTimeString(i18n.ui, { hour: "numeric", minute: "2-digit" }))
+      : t("trendsLive");
+    let ol = $("trends-list");
+    ol.textContent = "";
+    // Wide screens show two columns of the same length.
+    ol.style.setProperty("--rows", String(Math.ceil(now.list.length / 2)));
+    now.list.forEach(function (q, i) {
+      ol.appendChild(el("li", null, [
+        el("button", { type: "button", class: "trend-go", onclick: function () { searchFor(q); } },
+          [el("span", { class: "trend-rank", text: String(i + 1) }), el("span", { class: "trend-text", text: q })]),
+      ]));
+    });
+  }
+
+  function loadTrends(): void {
+    if (isExt || isPopup || !state.trends || trendsAsked) return;
+    trendsAsked = true;
+    try {
+      let kept = JSON.parse(sessionStorage.getItem(TKEY) || "null") as Trends | null;
+      if (kept && Array.isArray(kept.list) && Date.now() - kept.t < TRENDS_FRESH) { trends = kept; renderTrends(); return; }
+    } catch (e) { /* storage blocked */ }
+    let done = function (list: string[], at: string) {
+      trends = { list: list.slice(0, 10), at: at, t: Date.now() };
+      try { sessionStorage.setItem(TKEY, JSON.stringify(trends)); } catch (e) { /* storage blocked */ }
+      renderTrends();
+    };
+    let saved = function () {
+      fetch("trends.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d: { at?: unknown; regions?: Record<string, unknown> } | null) {
+        let list = d && d.regions && d.regions[HOME_REGION];
+        let at = d && isText(d.at) ? d.at : "";
+        if (!Array.isArray(list) || !at || Date.now() - new Date(at).getTime() > TRENDS_STALE) return;
+        done(list.filter(isText), at);
+      }).catch(function () { /* offline, or no copy on this server */ });
+    };
+    if (HOME_REGION === "kr" || navigator.onLine === false) { saved(); return; }
+    jsonp("https://www.google.com/complete/search?q=&cp=0&client=gws-wiz&hl=" + i18n.ui + "&callback=", function (data) {
+      let rows: unknown[] = Array.isArray(data) && Array.isArray(data[0]) ? data[0] : [];
+      // Each row starts with the words as HTML; DOMParser reads the text without running anything.
+      let list = rows.map(function (r) {
+        return Array.isArray(r) && isText(r[0]) ? (new DOMParser().parseFromString(r[0], "text/html").body.textContent || "").trim() : "";
+      }).filter(isText);
+      if (list.length) done(list, ""); else saved();
+    }, saved);
   }
 
   // ---------- searching ----------
@@ -637,21 +706,24 @@
 
   // Google answers suggestion requests from other sites only as a script that calls a function
   // (JSONP), so each request is a short-lived <script>. Nothing is requested when suggestions are off.
-  let suggestCalls = 0;
-  function fetchSuggest(text: string, done: (list: string[]) => void): void {
-    let fn = "__sourcepickSuggest" + (++suggestCalls);
+  let jsonpCalls = 0;
+  function jsonp(url: string, done: (data: unknown) => void, fail?: () => void): void {
+    let fn = "__sourcepickJsonp" + (++jsonpCalls);
     let win = window as unknown as Record<string, unknown>;
     let script = document.createElement("script");
     let finish = function () { win[fn] = undefined; script.remove(); clearTimeout(timer); };
-    let timer = setTimeout(finish, 4000);
-    win[fn] = function (data: unknown) {
-      finish();
+    let timer = setTimeout(function () { finish(); if (fail) fail(); }, 4000);
+    win[fn] = function (data: unknown) { finish(); done(data); };
+    script.onerror = function () { finish(); if (fail) fail(); };
+    script.src = url + fn;
+    document.head.appendChild(script);
+  }
+
+  function fetchSuggest(text: string, done: (list: string[]) => void): void {
+    jsonp("https://suggestqueries.google.com/complete/search?client=firefox&hl=" + i18n.ui + "&q=" + encodeURIComponent(text) + "&callback=", function (data) {
       let list: unknown = Array.isArray(data) ? data[1] : null;
       done(Array.isArray(list) ? list.filter(function (x): x is string { return typeof x === "string"; }) : []);
-    };
-    script.onerror = finish;
-    script.src = "https://suggestqueries.google.com/complete/search?client=firefox&hl=" + i18n.ui + "&q=" + encodeURIComponent(text) + "&callback=" + fn;
-    document.head.appendChild(script);
+    });
   }
 
   function moveSuggest(dir: number): void {
@@ -984,6 +1056,7 @@
       if (!state.recent) saveRecent([]);
       persist();
     });
+    $("opt-trends").addEventListener("change", function () { state.trends = this.checked; persist(); loadTrends(); });
     $("recent-clear").addEventListener("click", function () { saveRecent([]); recentUsed = true; renderRecent(); });
     $("recent-save").addEventListener("click", function () {
       state.recent = !state.recent;
@@ -1351,6 +1424,7 @@
     state.active = state.active.filter(function (id) { return ids.indexOf(id) >= 0; });
     bind();
     if (!isExt) { if (isNewVisit()) startFresh(); else restoreQuery(); }
+    loadTrends();
     connectTab(function () {
       route();
       syncBox();

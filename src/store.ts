@@ -78,6 +78,7 @@
       keep: false,
       suggest: true,
       recent: true,
+      trends: true,
     };
   }
 
@@ -116,6 +117,7 @@
       keep: s.keep === true,
       suggest: s.suggest !== false,
       recent: s.recent !== false,
+      trends: s.trends !== false,
     };
   }
 

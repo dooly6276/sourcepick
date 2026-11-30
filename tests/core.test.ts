@@ -339,6 +339,8 @@ test("saved state: defaults, junk values and old states", () => {
   assert.equal(store.sanitize({ active: [], keep: true, suggest: false, recent: false }).keep, true);
   assert.equal(store.sanitize({ suggest: false }).suggest, false);
   assert.equal(store.sanitize({ recent: false }).recent, false);
+  assert.equal(junk.trends, true);
+  assert.equal(store.sanitize({ trends: false }).trends, false);
   // Unknown source ids are kept as they are (a source may exist in a newer version); the app skips them.
   assert.deepEqual(store.sanitize({ shown: ["forums", "gone-source"], known: ["forums", "gone-source"] }).shown.slice(0, 2), ["forums", "gone-source"]);
 });

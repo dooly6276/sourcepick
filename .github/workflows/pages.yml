@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Every hour, for the trending searches on the home screen (scripts/trends.ts).
+  schedule:
+    - cron: "7 * * * *"
 permissions:
   contents: read
   pages: write
@@ -24,6 +27,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: node scripts/trends.ts
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/web

@@ -75,6 +75,8 @@ interface State {
   suggest: boolean;
   /** Keep a list of recent searches on this device. */
   recent: boolean;
+  /** Show trending searches on the web app's home screen. */
+  trends: boolean;
 }
 
 type PeriodValue = string | ((now: number) => string);
@@ -315,6 +317,10 @@ type I18nKey =
   "recentSaveOn" |
   "recentOff" |
   "recentNone" |
+  "trends" |
+  "trendsBy" |
+  "trendsLive" |
+  "optTrends" |
   "suggestOff" |
   "suggestFill" |
   "edgeStartStep1" |
