@@ -1,6 +1,7 @@
 // Builds dist/web (static site), dist/chrome and dist/firefox (extensions) from src/ and lenses/.
 // TypeScript in src/ is compiled to .build/ first; the compiled scripts are what gets copied.
 // Usage: node scripts/build.ts [--zip]
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -79,6 +80,13 @@ function buildWeb() {
   write(path.join(out, "index.html"), html({
     head: '<link rel="manifest" href="manifest.webmanifest">\n  <link rel="apple-touch-icon" href="icons/icon-192.png">\n  <link rel="search" type="application/opensearchdescription+xml" title="Sourcepick" href="opensearch.xml">',
     redirect: CONFIG + '\n  <script src="redirect.js"></script>',
+  }));
+  // GitHub Pages lets browsers keep files for 10 minutes. Right after a deploy a fresh index.html
+  // could run an old i18n.js and show key names, so its scripts and styles carry a content hash.
+  const page = path.join(out, "index.html");
+  write(page, fs.readFileSync(page, "utf8").replace(/(src|href)="([a-z0-9-]+\.(?:js|css))"/g, (m, attr: string, file: string) => {
+    const hash = crypto.createHash("sha1").update(fs.readFileSync(path.join(out, file))).digest("hex").slice(0, 8);
+    return `${attr}="${file}?v=${hash}"`;
   }));
   return out;
 }
