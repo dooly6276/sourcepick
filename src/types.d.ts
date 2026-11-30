@@ -195,6 +195,10 @@ type I18nKey =
   "samsungStep0" |
   "installApp" |
   "installHowTitle" |
+  "secretTitle" |
+  "secretStep1" |
+  "secretStep2" |
+  "secretStep3" |
   "installedTitle" |
   "installedStep1" |
   "installedStep2" |

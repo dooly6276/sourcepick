@@ -866,13 +866,13 @@
     // tab, a browser that never offers) it opens steps that fit this phone instead.
     button.hidden = !isPhone;
     window.addEventListener("beforeinstallprompt", function (e) { offer = e as InstallPrompt; });
-    window.addEventListener("appinstalled", function () { offer = null; showInstallHelp(true); });
+    window.addEventListener("appinstalled", function () { offer = null; showInstallHelp("installed"); });
     button.addEventListener("click", function () {
-      if (!offer) { isInstalled().then(showInstallHelp); return; }
+      if (!offer) { whyNoOffer().then(showInstallHelp); return; }
       let shown = offer;
       offer = null; // a prompt can be shown once; the browser fires the event again when it can
       $("install-help").hidden = true;
-      shown.prompt().catch(function () { isInstalled().then(showInstallHelp); });
+      shown.prompt().catch(function () { whyNoOffer().then(showInstallHelp); });
     });
     $("install-help-close").addEventListener("click", function () { $("install-help").hidden = true; });
     if (!/Android/.test(ua)) return;
@@ -896,17 +896,32 @@
     if (!nav.getInstalledRelatedApps) return Promise.resolve(false);
     return nav.getInstalledRelatedApps().then(function (apps) { return apps.length > 0; }, function () { return false; });
   }
-  function showInstallHelp(installed: boolean): void {
+  // Samsung Internet's Secret mode cannot install web apps and hides the install icon and menu item.
+  // It gives pages a small fixed storage quota (2 GB on a Note20, against 10 GB in a normal tab).
+  function isSecretMode(): Promise<boolean> {
+    if (!/SamsungBrowser/.test(ua) || !navigator.storage || !navigator.storage.estimate) return Promise.resolve(false);
+    return navigator.storage.estimate().then(function (e) { return (e.quota || Infinity) <= 2200 * 1048576; }, function () { return false; });
+  }
+  type NoOffer = "installed" | "secret" | "steps";
+  function whyNoOffer(): Promise<NoOffer> {
+    return isInstalled().then(function (yes) {
+      if (yes) return "installed" as NoOffer;
+      return isSecretMode().then(function (secret) { return (secret ? "secret" : "steps") as NoOffer; });
+    });
+  }
+  function showInstallHelp(why: NoOffer): void {
     let keys: I18nKey[];
     let note: I18nKey | "" = "";
-    if (installed) keys = ["installedStep1", "installedStep2"];
+    let title: I18nKey = "installHowTitle";
+    if (why === "installed") { keys = ["installedStep1", "installedStep2"]; title = "installedTitle"; }
+    else if (why === "secret") { keys = ["secretStep1", "secretStep2", "secretStep3"]; title = "secretTitle"; }
     else if (/iPhone|iPad|Macintosh/.test(ua)) keys = ["safariStep1", "safariStep2"];
     else if (/SamsungBrowser/.test(ua)) { keys = ["samsungMenuStep1", "samsungMenuStep2", "samsungStep2"]; note = "installMaybeDone"; }
     else { keys = ["chromeAndroidStep1", "chromeAndroidStep2"]; note = "installMaybeDone"; }
-    $("install-help-title").textContent = t(installed ? "installedTitle" : "installHowTitle");
+    $("install-help-title").textContent = t(title);
     let list = $("install-help-steps");
     list.textContent = "";
-    keys.forEach(function (k) { list.appendChild(el("li", { text: t(k) })); });
+    keys.forEach(function (k) { list.appendChild(el("li", { text: t(k, location.host) })); });
     $("install-help-note").textContent = note ? t(note) : "";
     $("install-help").hidden = false;
   }
