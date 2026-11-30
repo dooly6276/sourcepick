@@ -60,6 +60,7 @@
     search: ["M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z", "M15.5 15.5 21 21"],
     clock: ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z", "M12 7.5V12l3 2"],
     x: ["M6 6l12 12M18 6 6 18"],
+    fill: ["M17 17 7 7", "M7 15V7h8"],
   };
   function icon(name: string): HTMLElement {
     let NS = "http://www.w3.org/2000/svg";
@@ -480,12 +481,26 @@
     if (!state.recent) return;
     saveRecent([q].concat(recentList().filter(function (x) { return x !== q; })));
   }
+  // The block is there while there is something to show. After Clear all or the saving switch is
+  // used on this screen it stays for the rest of the visit, saying what happened and offering the
+  // switch back; on later visits someone who turned saving off sees no block at all.
+  let recentOpen = false, recentUsed = false;
   function renderRecent() {
     let list = state.recent ? recentList() : [];
     let ul = $("recent-list");
     ul.textContent = "";
-    $("recent").hidden = !list.length;
-    list.slice(0, RECENT_SHOWN).forEach(function (q) {
+    $("recent").hidden = !list.length && !recentUsed;
+    $("recent-clear").hidden = !list.length;
+    ul.hidden = !list.length;
+    $("recent-note").hidden = !!list.length;
+    $("recent-note").textContent = t(state.recent ? "recentNone" : "recentOff");
+    $("recent-save").textContent = t(state.recent ? "recentSaveOff" : "recentSaveOn");
+    let more = list.length - RECENT_SHOWN;
+    if (more <= 0) recentOpen = false;
+    $("recent-more").hidden = more <= 0;
+    $("recent-more").textContent = more <= 0 ? "" : recentOpen ? t("barLess") : t("barMore", more);
+    $("recent-more").setAttribute("aria-expanded", recentOpen ? "true" : "false");
+    list.slice(0, recentOpen ? RECENT_KEPT : RECENT_SHOWN).forEach(function (q) {
       ul.appendChild(el("li", null, [
         el("button", { type: "button", class: "recent-go", onclick: function () { searchFor(q); } }, [icon("clock"), el("span", { text: q })]),
         el("button", { type: "button", class: "recent-x", "aria-label": t("recentDelete", q), title: t("recentDelete", q), onclick: function () {
@@ -554,8 +569,19 @@
     drawSuggest();
   }
 
+  // Keeps the focus in the search box when a control of the list is pressed, so the keyboard of a
+  // phone stays up.
+  function holdFocus(e: MouseEvent): void { e.preventDefault(); }
+
+  function fillFrom(text: string): void {
+    $("q").value = text + " ";
+    syncBox();
+    updateSuggest();
+    $("q").focus();
+  }
+
   function drawSuggest(): void {
-    let ul = $("suggest");
+    let ul = $("suggest-list");
     ul.textContent = "";
     let typed = sug.typed.toLowerCase();
     sug.items.forEach(function (it, i) {
@@ -567,13 +593,19 @@
       ul.appendChild(el("li", { role: "option", "aria-selected": i === sug.at ? "true" : "false" }, [
         el("button", { type: "button", tabindex: "-1", class: "suggest-row" + (i === sug.at ? " is-active" : ""), onclick: function () { searchFor(it.text); } },
           [icon(it.mine ? "clock" : "search"), label]),
+        // Phones: an arrow that puts the suggestion in the box to go on typing from it.
+        isPhone ? el("button", { type: "button", tabindex: "-1", class: "suggest-fill", "aria-label": t("suggestFill", it.text), onmousedown: holdFocus, onclick: function () { fillFrom(it.text); } }, [icon("fill")]) : null,
       ]));
     });
     let open = sug.items.length > 0;
-    ul.hidden = !open;
+    $("suggest").hidden = !open;
+    $("suggest-foot").hidden = !suggestOn();
     $("search-form").classList.toggle("has-suggest", open);
     $("q").setAttribute("aria-expanded", open ? "true" : "false");
   }
+
+  // Suggestions come from Google, so they are offered only on the web app while Google is the engine.
+  function suggestOn(): boolean { return !isExt && state.suggest && state.engine === "google"; }
 
   function updateSuggest(): void {
     let typed = $("q").value.trim();
@@ -590,7 +622,7 @@
       if (sug.items.length < 3 && k.indexOf(low) === 0 && seen.indexOf(k) < 0) { sug.items.push({ text: r, mine: true }); seen.push(k); }
     });
     drawSuggest();
-    if (isExt || !state.suggest || state.engine !== "google" || navigator.onLine === false) return;
+    if (!suggestOn() || navigator.onLine === false) return;
     sug.timer = setTimeout(function () {
       fetchSuggest(typed, function (list) {
         if (seq !== sug.seq) return;
@@ -934,13 +966,34 @@
     });
     $("multi").addEventListener("change", function () { state.multi = this.checked; persist(); });
     $("opt-suggest").addEventListener("change", function () { state.suggest = this.checked; persist(); });
+    $("suggest-off").addEventListener("mousedown", holdFocus);
+    $("suggest-off").addEventListener("click", function () {
+      state.suggest = false;
+      persist();
+      $("opt-suggest").checked = false;
+      sug.seq++;
+      clearTimeout(sug.timer);
+      sug.items = sug.items.filter(function (it) { return it.mine; });
+      sug.at = -1;
+      drawSuggest();
+      $("q").focus();
+    });
     $("opt-keep").addEventListener("change", function () { state.keep = this.checked; persist(); });
     $("opt-recent").addEventListener("change", function () {
       state.recent = this.checked;
       if (!state.recent) saveRecent([]);
       persist();
     });
-    $("recent-clear").addEventListener("click", function () { saveRecent([]); renderRecent(); });
+    $("recent-clear").addEventListener("click", function () { saveRecent([]); recentUsed = true; renderRecent(); });
+    $("recent-save").addEventListener("click", function () {
+      state.recent = !state.recent;
+      if (!state.recent) saveRecent([]);
+      recentUsed = true;
+      persist();
+      $("opt-recent").checked = state.recent;
+      renderRecent();
+    });
+    $("recent-more").addEventListener("click", function () { recentOpen = !recentOpen; renderRecent(); });
 
     $("open-manage").addEventListener("click", function (e) {
       if (isPopup && chrome.runtime && chrome.runtime.openOptionsPage) {
@@ -1137,7 +1190,9 @@
       if (isAndroidChrome) return { button: "setHome", guide: { title: "homeTitle", steps: ["chromeHomeStep1", "chromeHomeStep2", "chromeHomeStep3"], note: "chromeHomeNote", address: true } };
       return { button: "setHome", guide: { title: "setHome", steps: ["otherStartStep1"], address: true } };
     }
-    if (/Edg\//.test(ua) || /Whale|OPR\/|Firefox\//.test(ua)) return { button: "setStart", guide: { title: "setStart", steps: ["otherStartStep1"], address: true } };
+    if (/Edg\//.test(ua)) return { button: "setStart", guide: { title: "setStart", steps: ["edgeStartStep1", "edgeStartStep2", "edgeStartStep3"], note: "edgeStartNote", address: true } };
+    if (/Firefox\//.test(ua)) return { button: "setHome", guide: { title: "setHome", steps: ["firefoxHomeStep1", "firefoxHomeStep2"], address: true } };
+    if (/Whale|OPR\//.test(ua)) return { button: "setStart", guide: { title: "setStart", steps: ["otherStartStep1"], address: true } };
     if (/Chrome\//.test(ua)) return { button: "setStart", guide: { title: "setStart", steps: ["chromeStartStep1", "chromeStartStep2", "chromeStartStep3"], note: "chromeStartNote", address: true } };
     if (/Safari\//.test(ua)) return { button: "setHome", guide: { title: "setHome", steps: ["safariMacStep1", "safariMacStep2", "safariMacStep3"], note: "safariMacNote" } };
     return { button: "setStart", guide: { title: "setStart", steps: ["otherStartStep1"], address: true } };
@@ -1147,14 +1202,22 @@
     let installed = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (installed) { $("way-home").hidden = true; return; }
     let home = homeGuide();
-    let button = $("set-home");
-    button.textContent = t(home.button);
-    button.hidden = false;
-    button.addEventListener("click", function () {
+    // Until the steps have been opened once the link sits at the top of the home screen, where a
+    // first visitor sees it; after that it moves to the foot of the page.
+    let SEEN = "sourcepick:homeGuide";
+    let seen = false;
+    try { seen = localStorage.getItem(SEEN) === "1"; } catch (e) { /* storage blocked */ }
+    let toggle = function () {
       let card = $("guide");
       if (!card.hidden) { card.hidden = true; return; }
       drawGuide(card, home.guide, function () { card.hidden = true; });
       card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      try { localStorage.setItem(SEEN, "1"); } catch (e) { /* storage blocked */ }
+    };
+    [$("home-first"), $("set-home")].forEach(function (button, i) {
+      button.textContent = t(home.button);
+      button.hidden = seen ? i === 0 : i === 1;
+      button.addEventListener("click", toggle);
     });
     $("way-home-title").textContent = t(home.button);
     drawGuide($("way-home-body"), home.guide);

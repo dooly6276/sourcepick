@@ -61,7 +61,9 @@ body {
 .top .back { margin-left: -6px; }
 
 /* Home: a search page. The logo and the box sit a little above the middle on large screens. */
-.home-bar { display: flex; justify-content: flex-end; min-height: 44px; margin: -12px -6px 0 0; }
+.home-bar { display: flex; align-items: center; min-height: 44px; margin: -12px -6px 0; }
+.home-bar #open-manage { margin-left: auto; min-width: 44px; justify-content: flex-end; }
+.home-bar .btn-text { font-size: 15px; }
 .hero { padding-top: clamp(4px, 11vh, 120px); }
 .logo {
   display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -96,7 +98,7 @@ body {
   color: var(--accent-text); background: var(--accent); border: 0; border-radius: 22px;
 }
 .suggest {
-  position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 0; padding: 4px 0 8px; list-style: none;
+  position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 0; padding: 4px 0 8px;
   background: var(--bg); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 24px 24px;
   box-shadow: 0 10px 20px rgba(20, 26, 40, .12); overflow: hidden;
 }
@@ -109,6 +111,16 @@ body {
 .suggest-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-row b { font-weight: 700; }
 .suggest-row:hover, .suggest-row.is-active { background: var(--surface); }
+.suggest ul { list-style: none; margin: 0; padding: 0; }
+.suggest li { display: flex; align-items: center; }
+.suggest-row { flex: 1; min-width: 0; }
+.suggest-fill {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 44px; padding: 0; background: none; border: 0;
+}
+.suggest-fill svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.suggest-foot { display: flex; justify-content: flex-end; margin: 4px 0 -4px; padding: 0 12px; border-top: 1px solid var(--line); }
+.suggest-foot .btn-text { min-height: 40px; font-size: 14px; color: var(--muted); }
 
 button { font: inherit; cursor: pointer; }
 .btn-primary {
@@ -180,7 +192,7 @@ p, li, .manage-sites { text-wrap: pretty; }
 .tab-note { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 
 .recent { margin-top: 28px; }
-.recent-head { display: flex; align-items: center; justify-content: space-between; }
+.recent-head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .recent-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--muted); }
 .recent-head .btn-text { margin-right: -6px; font-size: 14px; color: var(--muted); }
 .recent-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
@@ -198,6 +210,11 @@ p, li, .manage-sites { text-wrap: pretty; }
 }
 .recent-x svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
 .recent-x:hover { background: var(--surface); }
+.recent-note { margin: 0; padding: 14px 2px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.recent-foot { display: flex; align-items: center; }
+.recent-foot .btn-text { font-size: 14px; color: var(--muted); }
+.recent-foot #recent-save { margin-left: -6px; }
+.recent-foot #recent-more { margin: 0 -6px 0 auto; }
 
 .home-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; margin-top: 40px; }
 .home-foot .btn-text { color: var(--muted); font-size: 14px; }
@@ -354,7 +371,7 @@ label.site-row { cursor: pointer; }
 }
 
 /* Phones, while typing: the box sits at the top so the keyboard does not cover the suggestions. */
-body.typing .home-bar, body.typing .logo, body.typing .lead { display: none; }
+body.typing .home-bar, body.typing .logo, body.typing .lead, body.typing .home-foot { display: none; }
 body.typing .hero { padding-top: 0; }
 
 /* Extension popup: compact, fixed width. */

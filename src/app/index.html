@@ -20,6 +20,7 @@
   <main class="wrap">
     <div id="view-main">
       <header class="home-bar">
+        <button type="button" id="home-first" class="btn-text" hidden></button>
         <a href="#manage" id="open-manage" class="btn-text" data-t="settings"></a>
       </header>
       <div class="hero">
@@ -40,13 +41,18 @@
           <div class="search-box">
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
             <input id="q" name="q" type="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false"
-              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" data-t-placeholder="queryPlaceholder">
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest-list" data-t-placeholder="queryPlaceholder">
             <button type="button" id="q-clear" class="q-clear" hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
             </button>
             <button type="submit" class="search-go" data-t="search"></button>
           </div>
-          <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+          <div id="suggest" class="suggest" hidden>
+            <ul id="suggest-list" role="listbox"></ul>
+            <div class="suggest-foot" id="suggest-foot" hidden>
+              <button type="button" id="suggest-off" class="btn-text" tabindex="-1" data-t="suggestOff"></button>
+            </div>
+          </div>
         </form>
         <p id="tab-note" class="tab-note" hidden></p>
 
@@ -97,6 +103,11 @@
             <button type="button" id="recent-clear" class="btn-text" data-t="recentClear"></button>
           </div>
           <ul id="recent-list" class="recent-list"></ul>
+          <p id="recent-note" class="recent-note" hidden></p>
+          <div class="recent-foot">
+            <button type="button" id="recent-save" class="btn-text"></button>
+            <button type="button" id="recent-more" class="btn-text" aria-controls="recent-list" hidden></button>
+          </div>
         </section>
 
         <div id="guide" class="card guide" hidden></div>

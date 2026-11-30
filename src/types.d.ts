@@ -311,6 +311,18 @@ type I18nKey =
   "recent" |
   "recentClear" |
   "recentDelete" |
+  "recentSaveOff" |
+  "recentSaveOn" |
+  "recentOff" |
+  "recentNone" |
+  "suggestOff" |
+  "suggestFill" |
+  "edgeStartStep1" |
+  "edgeStartStep2" |
+  "edgeStartStep3" |
+  "edgeStartNote" |
+  "firefoxHomeStep1" |
+  "firefoxHomeStep2" |
   "qClear" |
   "searchSettings" |
   "optSuggest" |
