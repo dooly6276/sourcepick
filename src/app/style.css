@@ -92,7 +92,7 @@ body {
   width: 40px; height: 40px; padding: 0; margin-right: 2px; background: none; border: 0; border-radius: 50%;
 }
 .q-clear svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
-.q-clear:hover { background: var(--surface); }
+@media (hover: hover) { .q-clear:hover { background: var(--surface); } }
 .search-go {
   flex: none; height: 44px; padding: 0 20px; font-weight: 600;
   color: var(--accent-text); background: var(--accent); border: 0; border-radius: 22px;
@@ -110,7 +110,8 @@ body {
 .suggest-row svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .suggest-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .suggest-row b { font-weight: 700; }
-.suggest-row:hover, .suggest-row.is-active { background: var(--surface); }
+.suggest-row.is-active { background: var(--surface); }
+@media (hover: hover) { .suggest-row:hover { background: var(--surface); } }
 .suggest ul { list-style: none; margin: 0; padding: 0; }
 .suggest li { display: flex; align-items: center; }
 .suggest-row { flex: 1; min-width: 0; }
@@ -169,7 +170,7 @@ p, li, .manage-sites { text-wrap: pretty; }
   border: 1px solid var(--line); border-radius: 21px; white-space: nowrap;
 }
 .lens-btn .lens-name { font-weight: 500; line-height: 1.3; }
-.lens-btn:hover { border-color: var(--accent); }
+@media (hover: hover) { .lens-btn:hover { border-color: var(--accent); } }
 .lens-btn.is-on { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
 .lens-btn.is-on .lens-name { font-weight: 700; }
 .lens-btn.lens-more, .lens-btn.lens-add { color: var(--accent); background: none; border-color: transparent; padding: 0 8px; }
@@ -203,13 +204,13 @@ p, li, .manage-sites { text-wrap: pretty; }
 }
 .recent-go svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .recent-go span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recent-go:hover span { color: var(--accent); }
+@media (hover: hover) { .recent-go:hover span { color: var(--accent); } }
 .recent-x {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; margin-right: -10px; padding: 0; background: none; border: 0; border-radius: 50%;
 }
 .recent-x svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
-.recent-x:hover { background: var(--surface); }
+@media (hover: hover) { .recent-x:hover { background: var(--surface); } }
 .recent-note { margin: 0; padding: 14px 2px; color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .recent-foot { display: flex; align-items: center; }
 .recent-foot .btn-text { font-size: 14px; color: var(--muted); }
@@ -229,11 +230,11 @@ p, li, .manage-sites { text-wrap: pretty; }
 }
 .trend-rank { flex: none; width: 20px; text-align: center; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 .trend-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trend-go:hover .trend-text { color: var(--accent); }
+@media (hover: hover) { .trend-go:hover .trend-text { color: var(--accent); } }
 
 .home-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; margin-top: 40px; }
 .home-foot .btn-text { color: var(--muted); font-size: 14px; }
-.home-foot .btn-text:hover { color: var(--accent); }
+@media (hover: hover) { .home-foot .btn-text:hover { color: var(--accent); } }
 
 .guide { margin-top: 24px; }
 .guide-title { margin: 0 0 6px; font-weight: 700; }
@@ -320,7 +321,7 @@ label.site-row { cursor: pointer; }
   color: var(--text); text-decoration: none; font-size: 15px;
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg);
 }
-.chip:hover { border-color: var(--accent); color: var(--accent); }
+@media (hover: hover) { .chip:hover { border-color: var(--accent); color: var(--accent); } }
 .fold.region summary .muted { font-size: 14px; }
 #ext-links { flex-wrap: wrap; }
 #ext-links a { text-decoration: none; display: inline-flex; align-items: center; }
@@ -335,7 +336,7 @@ label.site-row { cursor: pointer; }
 .link-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .link-list li { border-bottom: 1px solid var(--line); }
 .link-list a { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--text); text-decoration: none; }
-.link-list a:hover .site-name { color: var(--accent); text-decoration: underline; }
+@media (hover: hover) { .link-list a:hover .site-name { color: var(--accent); text-decoration: underline; } }
 
 .copy-row { display: flex; gap: 8px; }
 .copy-row code {
