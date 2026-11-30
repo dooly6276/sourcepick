@@ -319,7 +319,10 @@ test("saved state: defaults, junk values and old states", () => {
   assert.ok(junk.shown.every((x: unknown) => typeof x === "string"));
   assert.equal(new Set(junk.shown).size, junk.shown.length);
   assert.ok(junk.shown.includes("qna") && junk.shown.includes("news"));
-  assert.deepEqual(junk.active, ["forums"]);
+  assert.deepEqual(junk.active, [], "no source is chosen at first");
+  assert.equal(junk.keep, false);
+  assert.equal(junk.suggest, true);
+  assert.equal(junk.recent, true);
   assert.deepEqual(junk.off, []);
   assert.deepEqual(junk.extra, ["a.com"]);
   assert.equal(junk.engine, "google");
@@ -330,6 +333,15 @@ test("saved state: defaults, junk values and old states", () => {
   assert.equal(bing.period, "y");
   assert.equal(bing.forums, true);
   assert.equal(bing.multi, true);
+  // A state from before `keep`: a changed choice of sources stays between visits, the old first choice does not.
+  assert.equal(store.sanitize({ active: ["forums"] }).keep, false);
+  assert.equal(store.sanitize({ active: [] }).keep, false);
+  assert.equal(store.sanitize({ active: ["blogs"] }).keep, true);
+  assert.equal(store.sanitize({ active: ["forums", "blogs"] }).keep, true);
+  assert.equal(store.sanitize({ active: ["blogs"], keep: false }).keep, false);
+  assert.equal(store.sanitize({ active: [], keep: true, suggest: false, recent: false }).keep, true);
+  assert.equal(store.sanitize({ suggest: false }).suggest, false);
+  assert.equal(store.sanitize({ recent: false }).recent, false);
   // Unknown source ids are kept as they are (a source may exist in a newer version); the app skips them.
   assert.deepEqual(store.sanitize({ shown: ["forums", "gone-source"], known: ["forums", "gone-source"] }).shown.slice(0, 2), ["forums", "gone-source"]);
 });

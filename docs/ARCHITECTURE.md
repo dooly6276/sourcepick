@@ -52,12 +52,23 @@ Search engines silently ignore words past a limit, and some refuse long queries 
 
 If you measure a different limit, change `maxTerms` or `maxLength` and say how you measured it in the pull request. The method we used: a common word, then made-up `site:` domains that have no pages, then `site:reddit.com` last. If Reddit results appear, the last term was applied.
 
+## The web app as a home page
+
+The web app is built to be a browser's homepage or start page, so it behaves like a search engine's front page (`src/app/app.ts`):
+
+- A new visit starts with an empty box and no source chosen (All), unless Keep selected sources is on. Coming back from the results, or reloading, keeps the words, the sources and the period (`isNewVisit` reads the navigation type).
+- A search stays in the same tab. The form submits to `./?q=`, and the app hands the finished search address to `redirect.js` through `sessionStorage` (`sourcepick:go`), so the sources chosen on the screen apply even though they are not saved for later. The service worker answers `?q=` from its cache so this hop does not wait for the network.
+- Suggestions come from Google's suggest endpoint as JSONP (`suggestqueries.google.com/complete/search?client=firefox&callback=`), only in the web app, only with Google as the engine, and only while Search suggestions is on. Bing, DuckDuckGo and Brave offer no endpoint a page on another site can read.
+- Recent searches are kept in `localStorage` (`sourcepick:recent`).
+- On phones the logo steps aside while the box has the focus (`body.typing`), so the keyboard does not cover the suggestions.
+- "Set as homepage" shows steps for the current browser (`homeGuide`). Menu names were checked in Samsung Internet 31 on a Note20, in Chrome's and Safari's own help pages and in Safari's Korean, English and Japanese resources; other browsers get a general step with the address to copy.
+
 ## Address-bar search
 
-The web app answers `?q=` (`src/web/redirect.ts`) with the sources saved in that browser, so any browser that lets you add a custom search engine can use `https://sourcepick.toolnjoy.com/?q=%s`. The page also links `opensearch.xml`. As of November 2026 (Android checked on a Galaxy Note20):
+The web app answers `?q=` (`src/web/redirect.ts`) with the whole web, or with the sources saved in that browser when Keep selected sources is on, so any browser that lets you add a custom search engine can use `https://sourcepick.toolnjoy.com/?q=%s`. The page also links `opensearch.xml`. As of November 2026 (Android checked on a Galaxy Note20):
 
 - Desktop Chrome, Edge and Firefox: you can add the address by hand. Firefox also offers it from the OpenSearch link.
-- Chrome for Android has no way to add an engine by hand. It lists a site under Settings > Search engine > Recently visited after a real form submission on that site, and only when the form's page has the path `/` (`GenerateKeywordFromNavigationEntry` in `search_engine_tab_helper.cc`). That is why the web app has its own host, and why on phones its search form submits normally (`./?q=`, then `redirect.js`) instead of opening a new tab. The web app shows these steps in Chrome for Android.
+- Chrome for Android has no way to add an engine by hand. It lists a site under Settings > Search engine > Recently visited after a real form submission on that site, and only when the form's page has the path `/` (`GenerateKeywordFromNavigationEntry` in `search_engine_tab_helper.cc`). That is why the web app has its own host, and why its search form submits normally (`./?q=`, then `redirect.js`) instead of opening a new tab. The web app shows these steps in Chrome for Android.
 - Samsung Internet and iOS Safari only offer a fixed list of engines. On those, the share sheet (Android) and the home-screen app cover this instead.
 
 ## Adding a search engine

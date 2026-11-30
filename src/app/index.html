@@ -19,131 +19,212 @@
 <body>
   <main class="wrap">
     <div id="view-main">
-      <header class="top">
-        <div class="top-row">
-          <h1 data-t="appName"></h1>
-          <div class="head-actions">
-            <button type="button" id="set-home" class="btn-text" data-t="setHome" hidden></button>
-            <button type="button" id="install-app" class="btn-text" data-t="installApp" hidden></button>
-            <a href="#manage" id="open-manage" class="btn-text" data-t="manage"></a>
+      <header class="home-bar">
+        <a href="#manage" id="open-manage" class="btn-text" data-t="settings"></a>
+      </header>
+      <div class="hero">
+        <h1 class="logo"><img src="icons/icon.svg" alt="" width="40" height="40"><span data-t="appName"></span></h1>
+        <p class="lead" data-t="lead"></p>
+
+        <div id="import-card" class="card" hidden>
+          <p id="import-text"></p>
+          <p id="import-sites" class="muted"></p>
+          <div class="card-actions">
+            <button type="button" id="import-add" class="btn-primary small" data-t="add"></button>
+            <button type="button" id="import-close" class="btn-secondary" data-t="close"></button>
           </div>
         </div>
-        <p class="lead" data-t="lead"></p>
-        <p id="open-samsung-row" class="open-row" hidden><a id="open-samsung" class="btn-secondary" data-t="openSamsung"></a></p>
-        <div id="install-help" class="card install-help" hidden>
-          <p id="install-help-title" class="install-help-title"></p>
-          <ol id="install-help-steps"></ol>
-          <p id="install-help-note" class="muted"></p>
-          <div class="card-actions"><button type="button" id="install-help-close" class="btn-secondary" data-t="close"></button></div>
-        </div>
-      </header>
 
-      <div id="import-card" class="card" hidden>
-        <p id="import-text"></p>
-        <p id="import-sites" class="muted"></p>
-        <div class="card-actions">
-          <button type="button" id="import-add" class="btn-primary small" data-t="add"></button>
-          <button type="button" id="import-close" class="btn-secondary" data-t="close"></button>
-        </div>
+        <form id="search-form" class="search" role="search" action="./" method="get" autocomplete="off">
+          <label class="sr-only" for="q" data-t="query"></label>
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+            <input id="q" name="q" type="search" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" data-t-placeholder="queryPlaceholder">
+            <button type="button" id="q-clear" class="q-clear" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+            <button type="submit" class="search-go" data-t="search"></button>
+          </div>
+          <ul id="suggest" class="suggest" role="listbox" hidden></ul>
+        </form>
+        <p id="tab-note" class="tab-note" hidden></p>
+
+        <section class="pick" aria-labelledby="h-source">
+          <h2 id="h-source" class="sr-only" data-t="sources"></h2>
+          <div id="lens-grid" class="lens-grid"></div>
+          <div class="pick-row">
+            <label class="period-pick">
+              <span class="sr-only" data-t="period"></span>
+              <select id="period"></select>
+            </label>
+            <span id="site-count" class="site-count"></span>
+            <button type="button" id="edit-toggle" class="btn-text" aria-expanded="false" aria-controls="editor" data-t="editSites" hidden></button>
+          </div>
+          <p id="limit-note" class="note" role="status" hidden></p>
+
+          <div id="editor" class="editor" hidden>
+            <div id="site-list"></div>
+            <form id="add-site-form" class="inline-form" autocomplete="off">
+              <label class="sr-only" for="add-site" data-t="addSiteLabel"></label>
+              <input id="add-site" type="text" inputmode="url" autocapitalize="off" spellcheck="false" data-t-placeholder="addSitePlaceholder">
+              <button type="submit" class="btn-secondary" data-t="add"></button>
+            </form>
+            <p id="add-site-error" class="error" role="alert" hidden></p>
+            <p class="desc" data-t="saveAsDesc"></p>
+            <form id="save-lens-form" class="inline-form" autocomplete="off">
+              <label class="sr-only" for="save-lens-name" data-t="myLensName"></label>
+              <input id="save-lens-name" type="text" maxlength="30" data-t-placeholder="myLensName">
+              <button type="submit" class="btn-secondary" data-t="saveAsLens"></button>
+            </form>
+            <p id="save-lens-error" class="error" role="alert" hidden></p>
+            <div class="share-row">
+              <button type="button" id="share-selection" class="btn-text" data-t="shareSelection"></button>
+            </div>
+            <p id="share-done" class="note" role="status" hidden></p>
+          </div>
+
+          <section class="per-site" id="per-site" aria-labelledby="h-per-site" hidden>
+            <h2 id="h-per-site" data-t="perSite"></h2>
+            <p class="desc" data-t="perSiteDesc"></p>
+            <ul id="per-site-list" class="chips"></ul>
+          </section>
+        </section>
+
+        <section class="recent" id="recent" aria-labelledby="h-recent" hidden>
+          <div class="recent-head">
+            <h2 id="h-recent" data-t="recent"></h2>
+            <button type="button" id="recent-clear" class="btn-text" data-t="recentClear"></button>
+          </div>
+          <ul id="recent-list" class="recent-list"></ul>
+        </section>
+
+        <div id="guide" class="card guide" hidden></div>
       </div>
 
-      <form id="search-form" class="search" role="search" action="./" method="get" autocomplete="off">
-        <label class="sr-only" for="q" data-t="query"></label>
-        <input id="q" name="q" type="search" enterkeyhint="search" data-t-placeholder="queryPlaceholder">
-        <button type="submit" class="btn-primary" data-t="search"></button>
-      </form>
-      <p id="tab-note" class="tab-note" hidden></p>
+      <footer class="home-foot" id="home-foot">
+        <button type="button" id="set-home" class="btn-text" hidden></button>
+        <a href="#sources" id="open-sources" class="btn-text" data-t="manage"></a>
+      </footer>
+    </div>
 
-      <section class="block" aria-labelledby="h-source">
-        <h2 id="h-source" data-t="sources"></h2>
-        <div id="lens-grid" class="lens-grid"></div>
-        <div class="summary">
-          <span id="site-count"></span>
-          <span class="summary-actions">
-            <button type="button" id="clear" class="btn-text" data-t="clear"></button>
-            <button type="button" id="edit-toggle" class="btn-text" aria-expanded="false" aria-controls="editor" data-t="editSites"></button>
-          </span>
-        </div>
-        <p id="limit-note" class="note" role="status" hidden></p>
+    <div id="view-manage" hidden>
+      <header class="top with-back">
+        <a href="#" class="btn-text back" data-t="back"></a>
+        <h1 data-t="settings"></h1>
+      </header>
 
-        <div id="editor" class="editor" hidden>
-          <div id="site-list"></div>
-          <form id="add-site-form" class="inline-form" autocomplete="off">
-            <label class="sr-only" for="add-site" data-t="addSiteLabel"></label>
-            <input id="add-site" type="text" inputmode="url" autocapitalize="off" spellcheck="false" data-t-placeholder="addSitePlaceholder">
-            <button type="submit" class="btn-secondary" data-t="add"></button>
-          </form>
-          <p id="add-site-error" class="error" role="alert" hidden></p>
-          <p class="desc" data-t="saveAsDesc"></p>
-          <form id="save-lens-form" class="inline-form" autocomplete="off">
-            <label class="sr-only" for="save-lens-name" data-t="myLensName"></label>
-            <input id="save-lens-name" type="text" maxlength="30" data-t-placeholder="myLensName">
-            <button type="submit" class="btn-secondary" data-t="saveAsLens"></button>
-          </form>
-          <p id="save-lens-error" class="error" role="alert" hidden></p>
-          <div class="share-row">
-            <button type="button" id="share-selection" class="btn-text" data-t="shareSelection"></button>
-          </div>
-          <p id="share-done" class="note" role="status" hidden></p>
-        </div>
+      <section class="block" aria-labelledby="h-search-set">
+        <h2 id="h-search-set" data-t="searchSettings"></h2>
+        <label class="check" id="suggest-row">
+          <input type="checkbox" id="opt-suggest">
+          <span><span data-t="optSuggest"></span><span class="check-desc" id="opt-suggest-desc"></span></span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="opt-recent">
+          <span data-t="optRecent"></span>
+        </label>
+        <label class="check" id="keep-row">
+          <input type="checkbox" id="opt-keep">
+          <span><span data-t="optKeep"></span><span class="check-desc" data-t="optKeepDesc"></span></span>
+        </label>
+        <label class="check" id="multi-row">
+          <input type="checkbox" id="multi">
+          <span data-t="multiPick"></span>
+        </label>
+        <label class="check" id="forums-row">
+          <input type="checkbox" id="forums">
+          <span data-t="googleForums"></span>
+        </label>
+        <div id="exclude-list"></div>
+        <h3 class="sub-head" id="h-engine" data-t="engine"></h3>
+        <p class="desc tight" data-t="engineDesc"></p>
+        <fieldset class="segmented cols-2 engine-pick" id="engine">
+          <legend class="sr-only" data-t="engine"></legend>
+        </fieldset>
       </section>
 
-      <section class="block" id="per-site" aria-labelledby="h-per-site" hidden>
-        <h2 id="h-per-site" data-t="perSite"></h2>
-        <p class="desc" data-t="perSiteDesc"></p>
-        <ul id="per-site-list" class="chips"></ul>
-      </section>
-
-      <section class="block">
-        <details class="fold opt-fold" id="opt-fold">
-          <summary><h2 data-t="options"></h2><span id="opt-summary" class="muted"></span></summary>
+      <section class="block" id="sources" aria-labelledby="h-list">
+        <h2 id="h-list" data-t="manage"></h2>
+        <p class="desc" data-t="allLensesDesc"></p>
+        <div id="manage-list"></div>
+        <details class="fold" id="order-fold">
+          <summary><h3 data-t="order"></h3></summary>
+          <ol id="order-list" class="order-rows"></ol>
+        </details>
+        <details class="fold" id="new-fold">
+          <summary><h3 id="h-new" data-t="newLens"></h3></summary>
           <div class="fold-body">
-            <fieldset class="segmented cols-5" id="period">
-              <legend class="sr-only" data-t="period"></legend>
-            </fieldset>
-            <label class="check" id="forums-row">
-              <input type="checkbox" id="forums">
-              <span data-t="googleForums"></span>
-            </label>
-            <label class="check" id="multi-row">
-              <input type="checkbox" id="multi">
-              <span data-t="multiPick"></span>
-            </label>
-            <div id="exclude-list"></div>
+            <form id="new-lens-form" class="stack" autocomplete="off">
+              <input type="hidden" id="edit-id">
+              <label class="field">
+                <span data-t="lensName"></span>
+                <input id="new-name" type="text" maxlength="30">
+              </label>
+              <fieldset class="segmented cols-2" id="new-mode">
+                <legend class="sr-only" data-t="lensMode"></legend>
+                <label class="seg"><input type="radio" name="new-mode" value="include" checked><span data-t="modeInclude"></span></label>
+                <label class="seg"><input type="radio" name="new-mode" value="exclude"><span data-t="modeExclude"></span></label>
+              </fieldset>
+              <label class="field">
+                <span data-t="lensSites"></span>
+                <textarea id="new-sites" rows="5" autocapitalize="off" spellcheck="false" data-t-placeholder="lensSitesPlaceholder"></textarea>
+              </label>
+              <p id="new-error" class="error" role="alert" hidden></p>
+              <div class="row-actions">
+                <button type="submit" class="btn-primary small" id="new-submit" data-t="saveLens"></button>
+                <button type="button" class="btn-secondary" id="new-cancel" hidden data-t="cancel"></button>
+              </div>
+            </form>
           </div>
         </details>
+        <details class="fold" id="import-fold">
+          <summary><h3 data-t="importLabel"></h3></summary>
+          <div class="fold-body">
+            <form id="import-form" class="inline-form" autocomplete="off">
+              <label class="sr-only" for="import-link" data-t="importLabel"></label>
+              <input id="import-link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" data-t-placeholder="importPlaceholder">
+              <button type="submit" class="btn-secondary" data-t="add"></button>
+            </form>
+            <p id="import-error" class="error" role="alert" hidden></p>
+          </div>
+        </details>
+        <p id="manage-done" class="done" role="status" hidden></p>
       </section>
 
-      <section class="block more" aria-labelledby="h-more">
+      <section class="block more" id="howto" aria-labelledby="h-more">
         <h2 id="h-more" data-t="moreWays"></h2>
+
+        <details class="fold" id="way-home">
+          <summary><h3 id="way-home-title"></h3></summary>
+          <div class="fold-body" id="way-home-body"></div>
+        </details>
 
         <details class="fold" id="way-phone">
           <summary><h3 data-t="wayPhone"></h3></summary>
           <div class="fold-body">
             <p class="desc" data-t="wayPhoneDesc"></p>
-            <h4 data-t="samsungInternet"></h4>
-            <ol>
-              <li id="samsung-open" data-t="samsungStep0" hidden></li>
-              <li data-t="homeStep1"></li>
-              <li data-t="homeStep2"></li>
-              <li data-t="homeStep3"></li>
-            </ol>
-            <p class="desc" data-t="homeNote"></p>
-            <p class="desc" data-t="samsungInstallDesc"></p>
-            <ol>
-              <li data-t="samsungStep1"></li>
-              <li data-t="samsungStep2"></li>
-            </ol>
-            <h4 data-t="chromeAndroid"></h4>
-            <ol>
-              <li data-t="chromeAndroidStep1"></li>
-              <li data-t="chromeAndroidStep2"></li>
-            </ol>
-            <h4 data-t="safariIos"></h4>
-            <ol>
-              <li data-t="safariStep1"></li>
-              <li data-t="safariStep2"></li>
-            </ol>
+            <p id="open-samsung-row" class="open-row" hidden><a id="open-samsung" class="btn-secondary" data-t="openSamsung"></a></p>
+            <p class="open-row"><button type="button" id="install-app" class="btn-secondary" data-t="installApp" hidden></button></p>
+            <div id="install-help" class="card guide" hidden></div>
+            <div id="phone-steps">
+              <h4 data-t="samsungInternet"></h4>
+              <ol>
+                <li id="samsung-open" data-t="samsungStep0" hidden></li>
+                <li data-t="samsungStep1"></li>
+                <li data-t="samsungStep2"></li>
+              </ol>
+              <h4 data-t="chromeAndroid"></h4>
+              <ol>
+                <li data-t="chromeAndroidStep1"></li>
+                <li data-t="chromeAndroidStep2"></li>
+              </ol>
+              <h4 data-t="safariIos"></h4>
+              <ol>
+                <li data-t="safariStep1"></li>
+                <li data-t="safariStep2"></li>
+              </ol>
+            </div>
             <p class="desc" data-t="shareDesc"></p>
           </div>
         </details>
@@ -185,67 +266,7 @@
           </div>
         </details>
       </section>
-    </div>
 
-    <div id="view-manage" hidden>
-      <header class="top with-back">
-        <a href="#" class="btn-text back" data-t="back"></a>
-        <h1 data-t="manageTitle"></h1>
-      </header>
-
-      <section class="block" aria-labelledby="h-new">
-        <h2 id="h-new" data-t="newLens"></h2>
-        <form id="new-lens-form" class="stack" autocomplete="off">
-          <input type="hidden" id="edit-id">
-          <label class="field">
-            <span data-t="lensName"></span>
-            <input id="new-name" type="text" maxlength="30">
-          </label>
-          <fieldset class="segmented cols-2" id="new-mode">
-            <legend class="sr-only" data-t="lensMode"></legend>
-            <label class="seg"><input type="radio" name="new-mode" value="include" checked><span data-t="modeInclude"></span></label>
-            <label class="seg"><input type="radio" name="new-mode" value="exclude"><span data-t="modeExclude"></span></label>
-          </fieldset>
-          <label class="field">
-            <span data-t="lensSites"></span>
-            <textarea id="new-sites" rows="5" autocapitalize="off" spellcheck="false" data-t-placeholder="lensSitesPlaceholder"></textarea>
-          </label>
-          <p id="new-error" class="error" role="alert" hidden></p>
-          <div class="row-actions">
-            <button type="submit" class="btn-primary small" id="new-submit" data-t="saveLens"></button>
-            <button type="button" class="btn-secondary" id="new-cancel" hidden data-t="cancel"></button>
-          </div>
-        </form>
-
-        <form id="import-form" class="inline-form" autocomplete="off">
-          <label class="sr-only" for="import-link" data-t="importLabel"></label>
-          <input id="import-link" type="text" inputmode="url" autocapitalize="off" spellcheck="false" data-t-placeholder="importPlaceholder">
-          <button type="submit" class="btn-secondary" data-t="add"></button>
-        </form>
-        <p id="import-error" class="error" role="alert" hidden></p>
-        <p id="manage-done" class="done" role="status" hidden></p>
-      </section>
-
-      <section class="block" aria-labelledby="h-list">
-        <h2 id="h-list" data-t="allLenses"></h2>
-        <p class="desc" data-t="allLensesDesc"></p>
-        <div id="manage-list"></div>
-      </section>
-
-      <section class="block">
-        <details class="fold" id="order-fold">
-          <summary><h2 data-t="order"></h2></summary>
-          <ol id="order-list" class="order-rows"></ol>
-        </details>
-      </section>
-
-      <section class="block" aria-labelledby="h-engine">
-        <h2 id="h-engine" data-t="engine"></h2>
-        <p class="desc" data-t="engineDesc"></p>
-        <fieldset class="segmented cols-2 engine-pick" id="engine">
-          <legend class="sr-only" data-t="engine"></legend>
-        </fieldset>
-      </section>
       <section class="block">
         <button type="button" id="reset" class="btn-text danger" data-t="reset"></button>
       </section>

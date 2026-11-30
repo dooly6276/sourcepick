@@ -9,7 +9,7 @@
   "bugs": "https://github.com/dooly6276/sourcepick/issues",
   "license": "MIT",
   "sourcepick": {
-    "links": { "chrome": "", "firefox": "", "edge": "", "repo": "https://github.com/dooly6276/sourcepick" }
+    "links": { "chrome": "https://chromewebstore.google.com/detail/sourcepick/kifmhnidecbnbidbhdooofggbekanjhc", "firefox": "", "edge": "", "repo": "https://github.com/dooly6276/sourcepick" }
   },
   "type": "module",
   "scripts": {

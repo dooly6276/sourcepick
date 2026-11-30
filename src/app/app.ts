@@ -19,6 +19,13 @@
     "import-link": HTMLInputElement;
     "new-sites": HTMLTextAreaElement;
     "new-lens-form": HTMLFormElement;
+    "search-form": HTMLFormElement;
+    period: HTMLSelectElement;
+    "opt-suggest": HTMLInputElement;
+    "opt-recent": HTMLInputElement;
+    "opt-keep": HTMLInputElement;
+    "new-fold": HTMLDetailsElement;
+    "way-home": HTMLDetailsElement;
   }
   type ById<K extends string> = K extends keyof ElementTypes ? ElementTypes[K] : HTMLElement;
   let $ = function <K extends string>(id: K): ById<K> { return document.getElementById(id) as ById<K>; };
@@ -49,6 +56,20 @@
     return n;
   }
 
+  let ICONS: Record<string, string[]> = {
+    search: ["M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z", "M15.5 15.5 21 21"],
+    clock: ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z", "M12 7.5V12l3 2"],
+    x: ["M6 6l12 12M18 6 6 18"],
+  };
+  function icon(name: string): HTMLElement {
+    let NS = "http://www.w3.org/2000/svg";
+    let svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    ICONS[name].forEach(function (d) { let path = document.createElementNS(NS, "path"); path.setAttribute("d", d); svg.appendChild(path); });
+    return svg as unknown as HTMLElement;
+  }
+
   function lenses() { return store.allLenses(state); }
   function byId(id: string) { return lenses().filter(function (l) { return l.id === id; })[0]; }
   function name(l: { id?: string; name?: string | LocalizedName }): string { return core.lensName(l, LANG); }
@@ -57,14 +78,6 @@
   }
 
   function persist() { return store.save(state); }
-
-  function savedMatches() {
-    persist();
-    let saved = store.readLocal();
-    let a = core.collect(lenses(), saved.active, saved.off, saved.extra), c = current();
-    return JSON.stringify([a.include, a.exclude, saved.engine, saved.period, saved.forums]) ===
-      JSON.stringify([c.include, c.exclude, state.engine, state.period, state.forums]);
-  }
 
   function current() { return core.collect(lenses(), state.active, state.off, state.extra); }
 
@@ -104,10 +117,16 @@
   }
 
   // ---------- main view ----------
+  // "All" comes first and is on until a source is picked, so a plain search covers the whole web.
   function renderGrid() {
     let box = $("lens-grid");
     box.textContent = "";
-    shownLenses("include").forEach(function (l) {
+    let list = shownLenses("include");
+    let picked = list.some(function (l) { return state.active.indexOf(l.id) >= 0; }) || state.extra.length > 0;
+    box.appendChild(el("button", {
+      type: "button", class: "lens-btn" + (picked ? "" : " is-on"), "aria-pressed": picked ? "false" : "true", onclick: clearPick,
+    }, [el("span", { class: "lens-name", text: t("all") })]));
+    list.forEach(function (l) {
       let on = state.active.indexOf(l.id) >= 0;
       box.appendChild(el("button", {
         type: "button",
@@ -117,21 +136,23 @@
         onclick: function (e) { pick(l.id, e.ctrlKey || e.metaKey || e.shiftKey); },
       }, [el("span", { class: "lens-name", text: name(l) })]));
     });
-    if (!box.children.length) box.appendChild(el("p", { class: "desc", text: t("noShown") }));
-    box.appendChild(el("a", { href: "#new", class: "lens-btn lens-add", onclick: openNew }, [el("span", { class: "lens-name", text: t("newLensTile") })]));
-    if (isPopup) foldGrid(box);
+    box.appendChild(el("a", { href: "#sources", class: "lens-btn lens-add", onclick: openNew }, [el("span", { class: "lens-name", text: t("addLens") })]));
+    foldGrid(box);
   }
 
-  // The toolbar popup can be at most 600 px tall, so it shows three rows of sources and a button for
-  // the rest, like the results-page bar. A chosen source on a later row keeps the grid open.
+  // The first rows of sources and a button for the rest keep the search box and the sources on one
+  // screen (and the toolbar popup under its 600 px limit). A chosen source on a later row keeps the
+  // grid open.
   let gridOpen = false;
   function foldGrid(box: HTMLElement): void {
+    let max = isPopup || !matchMedia("(min-width: 700px)").matches ? 3 : 2;
     let items = Array.from(box.querySelectorAll<HTMLElement>(".lens-btn"));
     let rows: number[] = [];
     items.forEach(function (b) { if (rows.indexOf(b.offsetTop) < 0) rows.push(b.offsetTop); });
-    if (rows.length <= 3) return;
+    if (rows.length <= max) return;
     rows.sort(function (a, b) { return a - b; });
-    let later = items.filter(function (b) { return b.offsetTop > rows[2]; });
+    let last = rows[max - 1];
+    let later = items.filter(function (b) { return b.offsetTop > last; });
     let forced = later.some(function (b) { return b.classList.contains("is-on"); });
     if (forced) return;
     let more = el("button", { type: "button", class: "lens-btn lens-more", "aria-expanded": gridOpen ? "true" : "false",
@@ -142,15 +163,24 @@
     let hidden = later.slice();
     hidden.forEach(function (b) { b.hidden = true; });
     label.textContent = t("barMore", hidden.length);
-    // Keep the button itself on the third row.
+    // Keep the button itself on the last shown row.
     let shown = items.filter(function (b) { return hidden.indexOf(b) < 0; });
-    while (more.offsetTop > rows[2] && shown.length) {
-      let last = shown.pop() as HTMLElement;
-      if (last.classList.contains("is-on")) { shown.push(last); break; }
-      last.hidden = true;
-      hidden.unshift(last);
+    while (more.offsetTop > last && shown.length > 1) {
+      let end = shown.pop() as HTMLElement;
+      if (end.classList.contains("is-on")) { shown.push(end); break; }
+      end.hidden = true;
+      hidden.unshift(end);
     }
     label.textContent = t("barMore", hidden.filter(function (b) { return !b.classList.contains("lens-add"); }).length);
+  }
+
+  function clearPick(): void {
+    state.active = state.active.filter(function (id) { let l = byId(id); return l && l.mode === "exclude"; });
+    state.extra = [];
+    pagePlain = false;
+    persist();
+    renderMain();
+    applyTab();
   }
 
   // A tap chooses that source alone, like a tab; tapping it again searches the whole web.
@@ -251,18 +281,26 @@
   function openNew(e: MouseEvent): void {
     if (isPopup) {
       e.preventDefault();
-      chrome.tabs.create({ url: chrome.runtime.getURL("index.html#new") });
+      chrome.tabs.create({ url: chrome.runtime.getURL("index.html#sources") });
       window.close();
     }
   }
 
   function renderSummary() {
-    let c = current();
-    let n = c.include.length;
-    $("site-count").textContent = n === 1 ? t("siteCountOne") : n ? t("siteCount", n) : t("siteCountNone");
-    $("clear").hidden = !state.active.length && !state.extra.length;
-    $("multi").checked = state.multi;
+    let n = current().include.length;
+    $("site-count").textContent = n === 1 ? t("siteCountOne") : n ? t("siteCount", n) : "";
+    $("edit-toggle").hidden = !n;
+    if (!n) setEditor(false);
     renderLimit();
+  }
+
+  function setEditor(open: boolean): void {
+    let ed = $("editor"), btn = $("edit-toggle");
+    if (ed.hidden === !open) return;
+    ed.hidden = !open;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    btn.textContent = open ? t("editDone") : t("editSites");
+    renderPerSite();
   }
 
   // Search engines ignore words past their limit without saying so; tell the user what is left out.
@@ -362,9 +400,10 @@
   }
 
   function renderOptions() {
-    renderSegmented("period", core.PERIODS.map(function (p) { return [p, t(`period_${p || "all"}`)]; }), state.period, function (v) {
-      state.period = v as Period; persist(); renderOptions(); renderPerSite(); applyTab();
-    });
+    let sel = $("period");
+    if (!sel.options.length) core.PERIODS.forEach(function (p) { sel.appendChild(el("option", { value: p, text: t(`period_${p || "all"}`) })); });
+    sel.value = state.period;
+    sel.classList.toggle("is-set", !!state.period);
     let box = $("exclude-list");
     box.textContent = "";
     if (shownLenses("exclude").length) {
@@ -380,13 +419,13 @@
     $("forums-row").hidden = state.engine !== "google";
     $("forums").checked = state.forums;
     $("multi").checked = state.multi;
-    // Google is the default; the summary names the engine only when someone picked another one.
-    let bits = state.engine === "google" ? [] : [core.ENGINES[state.engine].name];
-    bits.push(t(`period_${state.period || "all"}`));
-    if (state.engine === "google" && state.forums) bits.push(t("forumsShort"));
-    let ex = shownLenses("exclude").filter(function (l) { return state.active.indexOf(l.id) >= 0; }).length;
-    if (ex) bits.push(t("excludeShort", ex));
-    $("opt-summary").textContent = bits.join(", ");
+    $("opt-suggest").checked = state.suggest;
+    $("opt-recent").checked = state.recent;
+    $("opt-keep").checked = state.keep;
+    // Suggestions come from Google, so they are offered only while Google is the search engine.
+    $("suggest-row").hidden = isExt || state.engine !== "google";
+    $("opt-suggest-desc").textContent = t("optSuggestDesc", core.ENGINES.google.name);
+    $("keep-row").hidden = isExt;
   }
 
   function renderPerSite() {
@@ -395,7 +434,9 @@
     let sec = $("per-site");
     let ul = $("per-site-list");
     ul.textContent = "";
-    if (!q || c.include.length < 2) { sec.hidden = true; return; }
+    // On the page the list sits with the site editor, so the home screen stays short; the popup,
+    // which works on a results tab, shows it right away.
+    if (!q || c.include.length < 2 || (!isPopup && $("editor").hidden)) { sec.hidden = true; return; }
     sec.hidden = false;
     let labels = c.include.map(siteLabel);
     c.include.forEach(function (d, i) {
@@ -420,6 +461,173 @@
     renderEditor();
     renderOptions();
     renderPerSite();
+    renderRecent();
+  }
+
+  // ---------- recent searches ----------
+  let RKEY = "sourcepick:recent";
+  let RECENT_KEPT = 20, RECENT_SHOWN = 5;
+  function recentList(): string[] {
+    try {
+      let v: unknown = JSON.parse(localStorage.getItem(RKEY) || "[]");
+      return Array.isArray(v) ? v.filter(function (x): x is string { return typeof x === "string" && !!x; }).slice(0, RECENT_KEPT) : [];
+    } catch (e) { return []; }
+  }
+  function saveRecent(list: string[]): void {
+    try { localStorage.setItem(RKEY, JSON.stringify(list.slice(0, RECENT_KEPT))); } catch (e) { /* storage blocked */ }
+  }
+  function addRecent(q: string): void {
+    if (!state.recent) return;
+    saveRecent([q].concat(recentList().filter(function (x) { return x !== q; })));
+  }
+  function renderRecent() {
+    let list = state.recent ? recentList() : [];
+    let ul = $("recent-list");
+    ul.textContent = "";
+    $("recent").hidden = !list.length;
+    list.slice(0, RECENT_SHOWN).forEach(function (q) {
+      ul.appendChild(el("li", null, [
+        el("button", { type: "button", class: "recent-go", onclick: function () { searchFor(q); } }, [icon("clock"), el("span", { text: q })]),
+        el("button", { type: "button", class: "recent-x", "aria-label": t("recentDelete", q), title: t("recentDelete", q), onclick: function () {
+          saveRecent(recentList().filter(function (x) { return x !== q; }));
+          renderRecent();
+        } }, [icon("x")]),
+      ]));
+    });
+  }
+
+  // ---------- searching ----------
+  // Leaves the exact results address for redirect.js, which runs when the form's ?q= page loads.
+  function handOff(q: string, url: string): boolean {
+    try {
+      sessionStorage.setItem("sourcepick:go", JSON.stringify({ q: q, url: url, t: Date.now() }));
+      return sessionStorage.getItem("sourcepick:go") !== null;
+    } catch (e) { return false; }
+  }
+
+  // Returns true when the form should go on and submit itself.
+  function startSearch(newTab: boolean): boolean {
+    let q = $("q").value.trim();
+    if (!q) { $("q").focus(); return false; }
+    closeSuggest();
+    rememberQuery(q);
+    addRecent(q);
+    renderRecent();
+    let c = current();
+    let url = core.searchUrl(q, c.include, c.exclude, opts());
+    if (isExt) { if (!applyTab()) openUrl(url); return false; }
+    if (newTab) { window.open(url, "_blank", "noopener"); return false; }
+    persist();
+    // The web app searches in the same tab through a real form submission to ?q=, like a search
+    // engine's own page: Back returns here with the words and sources still in place, and Chrome
+    // can offer Sourcepick as a search engine. Without session storage it opens the results itself.
+    if (!handOff(q, url)) { location.assign(url); return false; }
+    $("q").value = q;
+    return true;
+  }
+
+  function searchFor(q: string): void {
+    $("q").value = q;
+    syncBox();
+    let form = $("search-form");
+    if (form.requestSubmit) form.requestSubmit();
+    else if (startSearch(false)) form.submit();
+  }
+
+  function syncBox(): void {
+    $("q-clear").hidden = !$("q").value;
+    renderPerSite();
+    renderLimit();
+  }
+
+  // ---------- suggestions ----------
+  // Recent searches that start with the typed words, then the search engine's suggestions.
+  interface Suggestion { text: string; mine: boolean }
+  let sug: { items: Suggestion[]; at: number; seq: number; typed: string; timer: number } = { items: [], at: -1, seq: 0, typed: "", timer: 0 };
+  let SUGGEST_MAX = 8;
+
+  function closeSuggest(): void {
+    sug.seq++;
+    clearTimeout(sug.timer);
+    sug.items = [];
+    sug.at = -1;
+    drawSuggest();
+  }
+
+  function drawSuggest(): void {
+    let ul = $("suggest");
+    ul.textContent = "";
+    let typed = sug.typed.toLowerCase();
+    sug.items.forEach(function (it, i) {
+      let label = el("span");
+      if (it.text.toLowerCase().indexOf(typed) === 0 && it.text.length > typed.length) {
+        label.appendChild(document.createTextNode(it.text.slice(0, typed.length)));
+        label.appendChild(el("b", { text: it.text.slice(typed.length) }));
+      } else label.textContent = it.text;
+      ul.appendChild(el("li", { role: "option", "aria-selected": i === sug.at ? "true" : "false" }, [
+        el("button", { type: "button", tabindex: "-1", class: "suggest-row" + (i === sug.at ? " is-active" : ""), onclick: function () { searchFor(it.text); } },
+          [icon(it.mine ? "clock" : "search"), label]),
+      ]));
+    });
+    let open = sug.items.length > 0;
+    ul.hidden = !open;
+    $("search-form").classList.toggle("has-suggest", open);
+    $("q").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function updateSuggest(): void {
+    let typed = $("q").value.trim();
+    if (!typed || isPopup) { closeSuggest(); return; }
+    let seq = ++sug.seq;
+    clearTimeout(sug.timer);
+    let low = typed.toLowerCase();
+    let seen = [low];
+    sug.typed = typed;
+    sug.at = -1;
+    sug.items = [];
+    (state.recent ? recentList() : []).forEach(function (r) {
+      let k = r.toLowerCase();
+      if (sug.items.length < 3 && k.indexOf(low) === 0 && seen.indexOf(k) < 0) { sug.items.push({ text: r, mine: true }); seen.push(k); }
+    });
+    drawSuggest();
+    if (isExt || !state.suggest || state.engine !== "google" || navigator.onLine === false) return;
+    sug.timer = setTimeout(function () {
+      fetchSuggest(typed, function (list) {
+        if (seq !== sug.seq) return;
+        list.forEach(function (text) {
+          let k = text.toLowerCase();
+          if (sug.items.length < SUGGEST_MAX && seen.indexOf(k) < 0) { sug.items.push({ text: text, mine: false }); seen.push(k); }
+        });
+        drawSuggest();
+      });
+    }, 120);
+  }
+
+  // Google answers suggestion requests from other sites only as a script that calls a function
+  // (JSONP), so each request is a short-lived <script>. Nothing is requested when suggestions are off.
+  let suggestCalls = 0;
+  function fetchSuggest(text: string, done: (list: string[]) => void): void {
+    let fn = "__sourcepickSuggest" + (++suggestCalls);
+    let win = window as unknown as Record<string, unknown>;
+    let script = document.createElement("script");
+    let finish = function () { win[fn] = undefined; script.remove(); clearTimeout(timer); };
+    let timer = setTimeout(finish, 4000);
+    win[fn] = function (data: unknown) {
+      finish();
+      let list: unknown = Array.isArray(data) ? data[1] : null;
+      done(Array.isArray(list) ? list.filter(function (x): x is string { return typeof x === "string"; }) : []);
+    };
+    script.onerror = finish;
+    script.src = "https://suggestqueries.google.com/complete/search?client=firefox&hl=" + i18n.ui + "&q=" + encodeURIComponent(text) + "&callback=" + fn;
+    document.head.appendChild(script);
+  }
+
+  function moveSuggest(dir: number): void {
+    let n = sug.items.length;
+    sug.at = sug.at + dir < -1 ? n - 1 : sug.at + dir >= n ? -1 : sug.at + dir;
+    $("q").value = sug.at < 0 ? sug.typed : sug.items[sug.at].text;
+    $("q-clear").hidden = !$("q").value;
+    drawSuggest();
   }
 
   // ---------- manage view ----------
@@ -477,6 +685,7 @@
 
   function renderManage() {
     renderEngine();
+    renderOptions(); // the search settings are on this screen, which can be the first one opened
     renderOrder();
     let box = $("manage-list");
     box.textContent = "";
@@ -611,6 +820,7 @@
     $("new-submit").textContent = t("saveChanges");
     $("new-cancel").hidden = false;
     $("h-new").textContent = t("editLens");
+    $("new-fold").open = true;
     $("h-new").scrollIntoView({ behavior: "smooth", block: "start" });
     $("new-name").focus({ preventScroll: true });
   }
@@ -647,14 +857,18 @@
       history.replaceState(null, "", location.pathname + location.search);
       hash = "";
     }
-    let manage = hash === "#manage" || hash === "#new";
+    let manage = hash === "#manage" || hash === "#new" || hash === "#sources" || hash === "#howto";
     if (manage) manageFromMain = manageFromMain || wasMain; else manageFromMain = false;
     $("view-main").hidden = manage;
     $("view-manage").hidden = !manage;
     if (manage) {
       renderManage();
       window.scrollTo(0, 0);
-      if (hash === "#new") { history.replaceState(null, "", location.pathname + location.search + "#manage"); $("new-name").focus(); }
+      if (hash === "#new") { $("new-fold").open = true; $("new-name").focus(); }
+      if (hash === "#sources") $("sources").scrollIntoView();
+      if (hash === "#howto") { $("way-home").open = true; $("howto").scrollIntoView(); }
+      // One address for the view, so Back from any part of it leaves the view.
+      if (hash !== "#manage") history.replaceState(null, "", location.pathname + location.search + "#manage");
     } else { renderMain(); renderImportCard(); }
   }
 
@@ -676,28 +890,57 @@
   // ---------- events ----------
   function bind() {
     $("search-form").addEventListener("submit", function (e) {
-      let q = $("q").value.trim();
-      if (!q) { e.preventDefault(); $("q").focus(); return; }
-      rememberQuery(q);
-      // On phones the web app searches in the same tab through ?q= (redirect.js reads the saved
-      // selection). Being a real form submission also lets Chrome offer Sourcepick as a search
-      // engine. Falls back to the old way when the selection could not be saved.
-      if (!isExt && isPhone && savedMatches()) { $("q").value = q; return; }
+      if (!startSearch(false)) e.preventDefault();
+    });
+    $("q").addEventListener("input", function () { syncBox(); updateSuggest(); });
+    // Phones: the on-screen keyboard covers the lower half, so while the box has the focus the logo
+    // steps aside and the box moves to the top, leaving room for the suggestions. The delay lets a
+    // tap on a source or a suggestion land before the layout moves back.
+    if (!isExt && isPhone) {
+      let typingOff = 0;
+      $("q").addEventListener("focus", function () { clearTimeout(typingOff); document.body.classList.add("typing"); });
+      $("q").addEventListener("blur", function () { typingOff = window.setTimeout(function () { document.body.classList.remove("typing"); }, 200); });
+    }
+    $("q").addEventListener("keydown", function (e) {
+      // While Korean or Japanese text is being composed, the keys belong to the input method.
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); startSearch(true); return; }
+      if (e.key === "Escape" && sug.items.length) { e.preventDefault(); $("q").value = sug.typed; closeSuggest(); return; }
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && sug.items.length) { e.preventDefault(); moveSuggest(e.key === "ArrowDown" ? 1 : -1); }
+    });
+    $("q-clear").setAttribute("aria-label", t("qClear"));
+    $("q-clear").addEventListener("click", function () {
+      $("q").value = "";
+      syncBox();
+      closeSuggest();
+      $("q").focus();
+    });
+    document.addEventListener("click", function (e) {
+      if (sug.items.length && !$("search-form").contains(e.target as Node)) closeSuggest();
+    });
+    $("search-form").addEventListener("focusout", function (e) {
+      let next = e.relatedTarget as Node | null;
+      if (next && !$("search-form").contains(next)) closeSuggest();
+    });
+    // "/" moves to the search box from anywhere on the home screen, as on search engines.
+    document.addEventListener("keydown", function (e) {
+      let on = e.target as HTMLElement;
+      if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || $("view-main").hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(on.tagName)) return;
       e.preventDefault();
-      if (applyTab()) return;
-      let c = current();
-      openUrl(core.searchUrl(q, c.include, c.exclude, opts()));
+      $("q").focus();
     });
-    $("q").addEventListener("input", function () { renderPerSite(); renderLimit(); });
+    $("period").addEventListener("change", function () {
+      state.period = this.value as Period; persist(); renderOptions(); renderPerSite(); applyTab();
+    });
     $("multi").addEventListener("change", function () { state.multi = this.checked; persist(); });
-
-    $("clear").addEventListener("click", function () {
-      state.active = state.active.filter(function (id) { let l = byId(id); return l && l.mode === "exclude"; });
-      state.extra = [];
+    $("opt-suggest").addEventListener("change", function () { state.suggest = this.checked; persist(); });
+    $("opt-keep").addEventListener("change", function () { state.keep = this.checked; persist(); });
+    $("opt-recent").addEventListener("change", function () {
+      state.recent = this.checked;
+      if (!state.recent) saveRecent([]);
       persist();
-      renderMain();
-      applyTab();
     });
+    $("recent-clear").addEventListener("click", function () { saveRecent([]); renderRecent(); });
 
     $("open-manage").addEventListener("click", function (e) {
       if (isPopup && chrome.runtime && chrome.runtime.openOptionsPage) {
@@ -707,12 +950,7 @@
       }
     });
 
-    $("edit-toggle").addEventListener("click", function () {
-      let ed = $("editor");
-      ed.hidden = !ed.hidden;
-      this.setAttribute("aria-expanded", ed.hidden ? "false" : "true");
-      this.textContent = ed.hidden ? t("editSites") : t("editDone");
-    });
+    $("edit-toggle").addEventListener("click", function () { setEditor($("editor").hidden); });
 
     $("add-site-form").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -826,6 +1064,14 @@
     });
 
     window.addEventListener("hashchange", route);
+    // The number of sources that fit on the first rows changes with the width.
+    let resized = 0;
+    window.addEventListener("resize", function () {
+      clearTimeout(resized);
+      resized = setTimeout(function () { if (!$("view-main").hidden) renderGrid(); }, 150);
+    });
+    // Coming back from the results to a page the browser kept as it was.
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { closeSuggest(); syncBox(); renderRecent(); } });
     store.onChange(function (s) {
       state = s;
       if ($("view-manage").hidden) renderMain(); else renderManage();
@@ -835,27 +1081,88 @@
   // ---------- start ----------
   i18n.apply(document);
   // iPad and some iPhone setups report a Mac user agent; a touch screen on "Macintosh" means iOS.
-  let isPhone = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  let ua = navigator.userAgent;
+  let isIos = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  let isPhone = /Mobi|Android/i.test(ua) || isIos;
   if (isExt) {
     $("bar-web").hidden = true;
     $("bar-ext").hidden = false;
     $("way-phone").hidden = true;
     $("way-ext").hidden = true;
+    $("way-home").hidden = true;
   }
   // Phone browsers do not let people add their own search engines. Chrome for Android lists the web
   // app after one search from its form (see docs/ARCHITECTURE.md); Samsung Internet and Safari do not.
-  let ua = navigator.userAgent;
   let isAndroidChrome = /Android/.test(ua) && /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR|Whale|Firefox|YaBrowser|; wv\)/.test(ua);
   if (!isExt && isPhone) {
     if (isAndroidChrome) { $("bar-web").hidden = true; $("bar-android").hidden = false; }
     else $("way-bar").hidden = true;
   }
   renderExtLinks();
-  if (!isExt) setUpInstall();
+  if (!isExt) { setUpHome(); setUpInstall(); }
 
-  // Phones: an Install app button when the browser offers to install the web app, which is easier to
-  // find than the browser's own icon or menu. When the page was opened from another app (a small
-  // in-app window with no install option), a link that opens it in Samsung Internet.
+  // ---------- guides ----------
+  // Steps for one job in this browser, shown as a card. `address` adds the page address with a copy
+  // button, for settings where it has to be typed in.
+  interface Guide { title: I18nKey; steps: I18nKey[]; note?: I18nKey; address?: boolean }
+
+  function drawGuide(box: HTMLElement, g: Guide, onClose?: () => void): void {
+    box.textContent = "";
+    box.appendChild(el("p", { class: "guide-title", text: t(g.title) }));
+    let list = el("ol");
+    g.steps.forEach(function (k) { list.appendChild(el("li", { text: t(k, location.host) })); });
+    box.appendChild(list);
+    if (g.address) {
+      let address = location.origin + location.pathname.replace(/index\.html$/, "");
+      let done = el("p", { class: "done", role: "status", hidden: true, text: t("copied") });
+      box.appendChild(el("div", { class: "copy-row" }, [
+        el("code", { text: address }),
+        el("button", { type: "button", class: "btn-secondary", text: t("copy"), onclick: function () {
+          copyText(address, function () { done.hidden = false; setTimeout(function () { done.hidden = true; }, 2500); });
+        } }),
+      ]));
+      box.appendChild(done);
+    }
+    if (g.note) box.appendChild(el("p", { class: "muted", text: t(g.note) }));
+    if (onClose) box.appendChild(el("div", { class: "card-actions" }, [el("button", { type: "button", class: "btn-secondary", text: t("close"), onclick: onClose })]));
+    box.hidden = false;
+  }
+
+  // How to open Sourcepick first in this browser: its homepage or start page where the browser has
+  // one, the phone's home screen on iPhone and iPad (their browsers have no homepage setting).
+  function homeGuide(): { button: I18nKey; guide: Guide } {
+    if (isIos) return { button: "addToHome", guide: { title: "addToHome", steps: ["safariStep1", "safariStep2"], note: "addToHomeNote" } };
+    if (/Android/.test(ua)) {
+      if (/SamsungBrowser/.test(ua)) return { button: "setHome", guide: { title: "homeTitle", steps: ["homeStep1", "homeStep2", "homeStep3"], note: "homeNote" } };
+      if (isAndroidChrome) return { button: "setHome", guide: { title: "homeTitle", steps: ["chromeHomeStep1", "chromeHomeStep2", "chromeHomeStep3"], note: "chromeHomeNote", address: true } };
+      return { button: "setHome", guide: { title: "setHome", steps: ["otherStartStep1"], address: true } };
+    }
+    if (/Edg\//.test(ua) || /Whale|OPR\/|Firefox\//.test(ua)) return { button: "setStart", guide: { title: "setStart", steps: ["otherStartStep1"], address: true } };
+    if (/Chrome\//.test(ua)) return { button: "setStart", guide: { title: "setStart", steps: ["chromeStartStep1", "chromeStartStep2", "chromeStartStep3"], note: "chromeStartNote", address: true } };
+    if (/Safari\//.test(ua)) return { button: "setHome", guide: { title: "setHome", steps: ["safariMacStep1", "safariMacStep2", "safariMacStep3"], note: "safariMacNote" } };
+    return { button: "setStart", guide: { title: "setStart", steps: ["otherStartStep1"], address: true } };
+  }
+
+  function setUpHome(): void {
+    let installed = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (installed) { $("way-home").hidden = true; return; }
+    let home = homeGuide();
+    let button = $("set-home");
+    button.textContent = t(home.button);
+    button.hidden = false;
+    button.addEventListener("click", function () {
+      let card = $("guide");
+      if (!card.hidden) { card.hidden = true; return; }
+      drawGuide(card, home.guide, function () { card.hidden = true; });
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    $("way-home-title").textContent = t(home.button);
+    drawGuide($("way-home-body"), home.guide);
+  }
+
+  // Phones: an Install app button, which is easier to find than the browser's own icon or menu.
+  // When the page was opened from another app (a small in-app window with no install option), a
+  // link that opens it in Samsung Internet.
   interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
   function setUpInstall(): void {
     let installed = matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -865,13 +1172,9 @@
     // Always there on phones. Without an install offer from the browser (already installed, a private
     // tab, a browser that never offers) it opens steps that fit this phone instead.
     button.hidden = !isPhone;
-    // Samsung Internet lets pages add no search engine, extension or bookmarklet, but its Home button
-    // can open any page. That is the quickest way back to Sourcepick from Google results.
-    if (isPhone && /SamsungBrowser/.test(ua)) {
-      button.hidden = true;
-      $("set-home").hidden = false;
-      $("set-home").addEventListener("click", showHomeHelp);
-    }
+    // On a phone the button gives the steps for this browser; the list for every browser is for
+    // someone reading on a computer.
+    if (isPhone) $("phone-steps").hidden = true;
     window.addEventListener("beforeinstallprompt", function (e) { offer = e as InstallPrompt; });
     window.addEventListener("appinstalled", function () { offer = null; showInstallHelp("installed"); });
     button.addEventListener("click", function () {
@@ -881,7 +1184,6 @@
       $("install-help").hidden = true;
       shown.prompt().catch(function () { whyNoOffer().then(showInstallHelp); });
     });
-    $("install-help-close").addEventListener("click", function () { $("install-help").hidden = true; });
     if (!/Android/.test(ua)) return;
     $("samsung-open").hidden = false;
     // No install offer a few seconds after load means a window that cannot install web apps, like
@@ -916,27 +1218,15 @@
       return isSecretMode().then(function (secret) { return (secret ? "secret" : "steps") as NoOffer; });
     });
   }
-  function showHomeHelp(): void {
-    showHelp("homeTitle", ["homeStep1", "homeStep2", "homeStep3"], "homeNote");
-  }
   function showInstallHelp(why: NoOffer): void {
-    let keys: I18nKey[];
-    let note: I18nKey | "" = "";
-    let title: I18nKey = "installHowTitle";
-    if (why === "installed") { keys = ["installedStep1", "installedStep2"]; title = "installedTitle"; }
-    else if (why === "secret") { keys = ["secretStep1", "secretStep2", "secretStep3"]; title = "secretTitle"; }
-    else if (/iPhone|iPad|Macintosh/.test(ua)) keys = ["safariStep1", "safariStep2"];
-    else if (/SamsungBrowser/.test(ua)) { keys = ["samsungMenuStep1", "samsungMenuStep2", "samsungStep2"]; note = "installMaybeDone"; }
-    else { keys = ["chromeAndroidStep1", "chromeAndroidStep2"]; note = "installMaybeDone"; }
-    showHelp(title, keys, note);
-  }
-  function showHelp(title: I18nKey, keys: I18nKey[], note: I18nKey | ""): void {
-    $("install-help-title").textContent = t(title);
-    let list = $("install-help-steps");
-    list.textContent = "";
-    keys.forEach(function (k) { list.appendChild(el("li", { text: t(k, location.host) })); });
-    $("install-help-note").textContent = note ? t(note) : "";
-    $("install-help").hidden = false;
+    let g: Guide;
+    if (why === "installed") g = { title: "installedTitle", steps: ["installedStep1", "installedStep2"] };
+    else if (why === "secret") g = { title: "secretTitle", steps: ["secretStep1", "secretStep2", "secretStep3"] };
+    else if (isIos) g = { title: "installHowTitle", steps: ["safariStep1", "safariStep2"] };
+    else if (/SamsungBrowser/.test(ua)) g = { title: "installHowTitle", steps: ["samsungMenuStep1", "samsungMenuStep2", "samsungStep2"], note: "installMaybeDone" };
+    else g = { title: "installHowTitle", steps: ["chromeAndroidStep1", "chromeAndroidStep2"], note: "installMaybeDone" };
+    let card = $("install-help");
+    drawGuide(card, g, function () { card.hidden = true; });
   }
   function isGalaxy(): Promise<boolean> {
     let data = (navigator as Navigator & { userAgentData?: { getHighEntropyValues(h: string[]): Promise<{ model?: string }> } }).userAgentData;
@@ -955,8 +1245,8 @@
     if (!box.children.length) $("way-ext").hidden = true;
   }
 
-  // The last search stays in the box when the person comes back from the results (same tab on
-  // phones, where the page may be reloaded instead of restored), so it is easy to change and search again.
+  // The last search stays in the box when the person comes back from the results (the page may be
+  // reloaded instead of restored), so it is easy to change and search again.
   let QKEY = "sourcepick:q";
   function rememberQuery(q: string): void {
     if (isExt) return;
@@ -966,6 +1256,29 @@
     if (isExt || $("q").value) return;
     try { $("q").value = sessionStorage.getItem(QKEY) || ""; } catch (e) { /* storage blocked */ }
   }
+  // Text shared to the installed app from another app (redirect.js keeps it for this page).
+  function takeShared(): void {
+    try {
+      let shared = sessionStorage.getItem("sourcepick:shared");
+      sessionStorage.removeItem("sourcepick:shared");
+      if (shared) $("q").value = shared;
+    } catch (e) { /* storage blocked */ }
+  }
+  // A new visit starts like a search engine's home page: an empty box and the whole web. Coming
+  // back from the results, or reloading, keeps the words, the sources and the period.
+  function isNewVisit(): boolean {
+    let entry = performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined : undefined;
+    return !entry || entry.type === "navigate";
+  }
+  function startFresh(): void {
+    takeShared();
+    if (state.keep) return;
+    let before = JSON.stringify([state.active, state.extra, state.period]);
+    state.active = state.active.filter(function (id) { let l = byId(id); return l && l.mode === "exclude"; });
+    state.extra = [];
+    state.period = "";
+    if (JSON.stringify([state.active, state.extra, state.period]) !== before) persist();
+  }
 
   store.load().then(function (s) {
     state = s;
@@ -974,10 +1287,15 @@
     state.shown = state.shown.filter(function (id) { return ids.indexOf(id) >= 0; });
     state.active = state.active.filter(function (id) { return ids.indexOf(id) >= 0; });
     bind();
-    restoreQuery();
-    connectTab(route);
-    if (!isPopup && !pendingImport && $("view-manage").hidden && matchMedia("(min-width: 700px)").matches) $("q").focus();
-    if (isPopup) $("q").focus();
+    if (!isExt) { if (isNewVisit()) startFresh(); else restoreQuery(); }
+    connectTab(function () {
+      route();
+      syncBox();
+      if (isPopup) $("q").focus();
+      // A keyboard is ready on computers, so typing can start right away. On phones the on-screen
+      // keyboard would cover half of the page, so the box waits for a tap.
+      else if (!pendingImport && !$("view-main").hidden && !isPhone && matchMedia("(min-width: 700px)").matches) $("q").focus();
+    });
   });
 
   if (!isExt && "serviceWorker" in navigator && location.protocol === "https:") {

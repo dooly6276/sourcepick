@@ -11,21 +11,25 @@
       shown: ["kr-community", "kr-blog", "kr-qna", "kr-video", "kr-wiki", "kr-news", "kr-shop", "kr-reviews", "forums",
         "social", "kr-papers", "kr-gov", "kr-stats", "kr-law", "kr-edu", "kr-courses", "kr-jobs", "kr-used", "kr-books",
         "kr-no-blog", "kr-no-news", "kr-no-namu"],
-      active: ["kr-community"],
+      active: [],
     },
     ja: {
       shown: ["jp-forums", "jp-qna", "jp-blogs", "jp-video", "jp-wiki", "jp-news", "jp-shop", "jp-reviews", "forums",
         "social", "jp-papers", "jp-gov", "jp-law", "jp-jobs", "jp-used", "jp-books", "jp-recipes", "jp-dev",
         "jp-no-matome", "jp-no-chiebukuro", "jp-no-news", "no-pinterest"],
-      active: ["jp-forums"],
+      active: [],
     },
     en: {
       shown: ["forums", "reddit", "qna", "blogs", "video", "wiki", "news", "shop", "reviews", "social", "papers", "gov",
         "stats", "law", "edu", "courses", "jobs", "used", "books", "dev", "docs",
         "no-pinterest", "no-quora", "no-shopping", "no-news"],
-      active: ["forums"],
+      active: [],
     },
   };
+
+  // No source is chosen at first: a search covers the whole web until the person picks one.
+  // Before 2026-11-30 one source was chosen at first, and the choice stayed between visits.
+  let OLD_ACTIVE: Record<Lang, string> = { ko: "kr-community", ja: "jp-forums", en: "forums" };
 
   // Defaults as they were before sources were added on 2026-11-24. A saved state without `known`
   // is compared with these, so new default sources appear once and removed ones stay removed.
@@ -73,6 +77,9 @@
       period: "",
       forums: false,
       multi: false,
+      keep: false,
+      suggest: true,
+      recent: true,
     };
   }
 
@@ -82,6 +89,10 @@
   function strs(x: unknown): string[] | null {
     if (!Array.isArray(x)) return null;
     return x.filter(function (v, i): v is string { return typeof v === "string" && x.indexOf(v) === i; });
+  }
+
+  function pickedBefore(active: string[] | null): boolean {
+    return !!active && active.length > 0 && !(active.length === 1 && active[0] === OLD_ACTIVE[lang()]);
   }
 
   function sanitize(raw: unknown): State {
@@ -106,6 +117,11 @@
       period: (["", "d", "w", "m", "y"] as unknown[]).indexOf(s.period) >= 0 ? (s.period as Period) : "",
       forums: !!s.forums,
       multi: !!s.multi,
+      // A state saved before `keep` existed: someone who had changed the chosen sources keeps them
+      // between visits as before (address bar searches rely on it); an untouched first choice does not.
+      keep: typeof s.keep === "boolean" ? s.keep : pickedBefore(strs(s.active)),
+      suggest: s.suggest !== false,
+      recent: s.recent !== false,
     };
   }
 

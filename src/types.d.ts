@@ -69,6 +69,12 @@ interface State {
   period: Period;
   forums: boolean;
   multi: boolean;
+  /** Web app: keep the chosen sources and period for the next visit instead of starting from the whole web. */
+  keep: boolean;
+  /** Web app: ask the search engine for suggestions while typing. */
+  suggest: boolean;
+  /** Keep a list of recent searches on this device. */
+  recent: boolean;
 }
 
 type PeriodValue = string | ((now: number) => string);
@@ -160,10 +166,8 @@ type I18nKey =
   "sources" |
   "clear" |
   "manage" |
-  "noShown" |
   "siteCount" |
   "siteCountOne" |
-  "siteCountNone" |
   "editSites" |
   "editDone" |
   "editorEmpty" |
@@ -200,7 +204,6 @@ type I18nKey =
   "homeStep2" |
   "homeStep3" |
   "homeNote" |
-  "samsungInstallDesc" |
   "installHowTitle" |
   "secretTitle" |
   "secretStep1" |
@@ -284,7 +287,6 @@ type I18nKey =
   "perSiteDesc" |
   "excludeHead" |
   "excludeDesc" |
-  "newLensTile" |
   "shownCount" |
   "storeChrome" |
   "storeEdge" |
@@ -297,14 +299,41 @@ type I18nKey =
   "limitExcludeLength" |
   "tileTitle" |
   "tabNote" |
-  "forumsShort" |
-  "excludeShort" |
   "barMore" |
   "barLess" |
   "barPartialTitleLength" |
   "order" |
   "moveUp" |
-  "moveDown";
+  "moveDown" |
+  "settings" |
+  "all" |
+  "addLens" |
+  "recent" |
+  "recentClear" |
+  "recentDelete" |
+  "qClear" |
+  "searchSettings" |
+  "optSuggest" |
+  "optSuggestDesc" |
+  "optRecent" |
+  "optKeep" |
+  "optKeepDesc" |
+  "addToHome" |
+  "addToHomeNote" |
+  "setStart" |
+  "chromeStartStep1" |
+  "chromeStartStep2" |
+  "chromeStartStep3" |
+  "chromeStartNote" |
+  "chromeHomeStep1" |
+  "chromeHomeStep2" |
+  "chromeHomeStep3" |
+  "chromeHomeNote" |
+  "safariMacStep1" |
+  "safariMacStep2" |
+  "safariMacStep3" |
+  "safariMacNote" |
+  "otherStartStep1";
 
 interface SourceI18nApi {
   t(key: I18nKey, ...args: (string | number)[]): string;

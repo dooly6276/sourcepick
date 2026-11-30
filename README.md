@@ -232,7 +232,7 @@ When sources are chosen, sites to exclude are dropped first, since results come 
 ## FAQ
 
 **Does Sourcepick see my searches?**
-No. There is no Sourcepick server. Everything runs in your browser, settings are stored there, and the search goes straight to the engine you picked.
+No. There is no Sourcepick server. Everything runs in your browser, settings are stored there, and the search goes straight to the engine you picked. Search suggestions in the web app (with Google) send what you type to Google to get suggestions; you can turn them off in Settings.
 
 **Where did `site:` go? My search box shows only my words.**
 That is on purpose. The buttons show which sources are applied, so the search box stays clean. The operators are still in the page URL, and searching again from the box keeps the same sources. A `site:` you type yourself stays visible.

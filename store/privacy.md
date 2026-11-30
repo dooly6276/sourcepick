@@ -6,8 +6,8 @@ Sourcepick (web app and browser extension for Chrome, Edge and Firefox)
 
 Sourcepick collects no personal data. It has no account, no server of its own, no analytics and no advertising.
 
-- **What is stored.** Your settings (selected sources, your own sources, search engine, time filter) are stored on your device: in the browser's extension storage for the extension, in the browser's local storage for the web app. They never leave your device.
-- **What is sent.** When you search, the query and the sites you selected are sent to the search engine you chose (Google, Bing, DuckDuckGo or Brave Search) as an ordinary search request. Sourcepick does not see or keep it. The engine's own privacy policy applies to that request.
+- **What is stored.** Your settings (selected sources, your own sources, search engine, time filter) are stored on your device: in the browser's extension storage for the extension, in the browser's local storage for the web app. They never leave your device. The web app also keeps your recent searches there; you can delete them or turn this off in Settings.
+- **What is sent.** When you search, the query and the sites you selected are sent to the search engine you chose (Google, Bing, DuckDuckGo or Brave Search) as an ordinary search request. Sourcepick does not see or keep it. The engine's own privacy policy applies to that request. In the web app, when Google is the search engine and search suggestions are on, the words you type are sent to Google as you type so it can return suggestions. You can turn suggestions off in Settings.
 - **What the extension reads.** On the results pages of those four engines, the extension reads the search query and the address parameters to show which sources are applied. It reads nothing else on the page and nothing on other sites.
 - **Permissions.** `storage` saves your settings. Access to search results pages shows the source buttons there. The `sp` address-bar keyword searches with your sources.
 - **Share links.** A source shared as a link contains only its name and list of sites, encoded in the address. Nothing is uploaded; the link is read in the browser of whoever opens it.
@@ -20,8 +20,8 @@ Questions: open an issue at https://github.com/dooly6276/sourcepick/issues
 
 Sourcepick은 개인정보를 수집하지 않습니다. 회원가입, 자체 서버, 분석 도구, 광고가 없습니다.
 
-- **저장하는 정보**: 선택한 출처, 내 출처, 검색엔진, 검색 기간 같은 설정은 사용 중인 기기에 저장됩니다. 확장 프로그램은 브라우저의 확장 프로그램 저장소, 웹 앱은 브라우저의 로컬 저장소를 사용하며 기기 밖으로 전송되지 않습니다.
-- **전송되는 정보**: 검색하면 검색어와 선택한 사이트가 선택한 검색엔진(구글, Bing, DuckDuckGo, Brave)으로 일반 검색 요청처럼 전송됩니다. Sourcepick은 이 정보를 보거나 보관하지 않으며, 해당 요청에는 검색엔진의 개인정보 처리방침이 적용됩니다.
+- **저장하는 정보**: 선택한 출처, 내 출처, 검색엔진, 검색 기간 같은 설정은 사용 중인 기기에 저장됩니다. 확장 프로그램은 브라우저의 확장 프로그램 저장소, 웹 앱은 브라우저의 로컬 저장소를 사용하며 기기 밖으로 전송되지 않습니다. 웹 앱은 최근 검색어도 같은 곳에 저장하며, 설정에서 삭제하거나 저장을 끌 수 있습니다.
+- **전송되는 정보**: 검색하면 검색어와 선택한 사이트가 선택한 검색엔진(구글, Bing, DuckDuckGo, Brave)으로 일반 검색 요청처럼 전송됩니다. Sourcepick은 이 정보를 보거나 보관하지 않으며, 해당 요청에는 검색엔진의 개인정보 처리방침이 적용됩니다. 웹 앱에서 검색엔진이 구글이고 검색어 자동완성이 켜져 있으면, 추천 검색어를 받기 위해 입력 중인 검색어가 구글로 전송됩니다. 자동완성은 설정에서 끌 수 있습니다.
 - **확장 프로그램이 읽는 정보**: 위 네 검색엔진의 검색 결과 화면에서 적용된 출처를 표시하기 위해 검색어와 주소 매개변수를 읽습니다. 그 밖의 화면 내용과 다른 사이트의 정보는 읽지 않습니다.
 - **권한**: `storage`는 설정 저장, 검색 결과 화면 접근은 출처 버튼 표시, 주소창 키워드 `sp`는 선택한 출처로 검색하는 데 사용합니다.
 - **공유 링크**: 링크로 공유한 출처에는 이름과 사이트 목록만 주소에 포함됩니다. 업로드되는 정보는 없으며, 링크를 연 사람의 브라우저에서 읽습니다.
