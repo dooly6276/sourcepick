@@ -192,6 +192,7 @@ type I18nKey =
   "wayPhone" |
   "wayPhoneDesc" |
   "samsungInternet" |
+  "samsungStep0" |
   "samsungStep1" |
   "samsungStep2" |
   "chromeAndroid" |
